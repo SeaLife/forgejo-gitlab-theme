@@ -1,0 +1,184 @@
+{{/*
+	Forge Lab: project home / tree view laid out like a GitLab project page.
+	  toolbar:  [branch ▾] path ............ [+ ▾] [Find file] [Code ▾] [⋮]
+	  card:     last commit with [sha | copy] [History]
+	  table:    files (repo/view_list), README
+	  aside:    project information (description, topics, counters, languages) – project root only
+	Based on Forgejo 17 repo/home.tmpl; keep in sync on Forgejo updates.
+*/}}
+{{template "base/head" .}}
+{{$de := StringUtils.HasPrefix ctx.Locale.Lang "de"}}
+{{$n := len .TreeNames}}
+{{$isHomepage := (eq $n 0)}}
+{{/* aside only on the project overview (bare repo URL), not on /src/branch/<ref> – like GitLab */}}
+{{$showAside := and $isHomepage (eq .Link .RepoLink) (not .HideRepoInfo) (not .IsBlame) (not .IsViewFile)}}
+<div role="main" aria-label="{{.Title}}" class="page-content repository file list {{if .IsBlame}}blame{{end}}">
+	{{template "repo/header" .}}
+	<div class="ui container {{if .IsBlame}}fluid padded{{end}}">
+		{{template "base/alert" .}}
+
+		{{if RepoFlagsEnabled}}
+			{{template "custom/repo_flag_banners" .}}
+			{{if .SignedUser.IsAdmin}}
+				{{template "repo/admin_flags" .}}
+			{{end}}
+		{{end}}
+
+		{{if .Repository.IsArchived}}
+			<div class="ui warning message tw-text-center">
+				{{if .Repository.ArchivedUnix.IsZero}}
+					{{ctx.Locale.Tr "repo.archive.title"}}
+				{{else}}
+					{{ctx.Locale.Tr "repo.archive.title_date" (DateUtils.AbsoluteLong .Repository.ArchivedUnix)}}
+				{{end}}
+			</div>
+		{{end}}
+
+		<div class="gl-repo-layout{{if $showAside}} has-aside{{end}}">
+		<div class="gl-repo-main" data-gl-raw-dir="{{.RepoLink}}/raw/commit/{{PathEscape .CommitID}}/{{if .TreePath}}{{.TreePath | PathEscapeSegments}}/{{end}}" data-gl-src-dir="{{.RepoLink}}/src/{{.BranchNameSubURL}}/{{if .TreePath}}{{.TreePath | PathEscapeSegments}}/{{end}}">
+		<div class="repo-button-row gl-tree-toolbar">
+			<div class="gl-tree-start">
+				{{template "repo/branch_dropdown" dict "root" .}}
+				{{if $isHomepage}}
+					<span class="gl-tree-path">{{.Repository.Name}}</span>
+				{{end}}
+				{{template "repo/filepath" .}}
+			</div>
+			<div class="gl-tree-end">
+				{{if and .CanWriteCode .IsViewBranch (not .Repository.IsMirror) (not .Repository.IsArchived) (not .IsViewFile)}}
+					<details class="dropdown gl-dropdown">
+						<summary class="ui small button gl-split-summary"{{if not .Repository.CanEnableEditor}} aria-disabled="true"{{end}} data-tooltip-content="{{ctx.Locale.Tr "file_editor.add_file"}}" aria-label="{{ctx.Locale.Tr "file_editor.add_file"}}">
+							{{svg "octicon-plus"}}{{svg "octicon-chevron-down" 14 "gl-caret"}}
+						</summary>
+						<div class="content">
+							<ul>
+								<li class="gl-dd-heading">{{if $de}}Dieses Verzeichnis{{else}}This directory{{end}}</li>
+								<li><a href="{{.RepoLink}}/_new/{{.BranchName | PathEscapeSegments}}/{{.TreePath | PathEscapeSegments}}">{{ctx.Locale.Tr "file_editor.new_file"}}</a></li>
+								{{if .RepositoryUploadEnabled}}
+								<li><a href="{{.RepoLink}}/_upload/{{.BranchName | PathEscapeSegments}}/{{.TreePath | PathEscapeSegments}}">{{ctx.Locale.Tr "file_editor.upload_file"}}</a></li>
+								{{end}}
+								<li><a href="{{.RepoLink}}/_diffpatch/{{.BranchName | PathEscapeSegments}}/{{.TreePath | PathEscapeSegments}}">{{ctx.Locale.Tr "repo.editor.patch"}}</a></li>
+								<li class="gl-dd-heading">{{if $de}}Dieses Repository{{else}}This repository{{end}}</li>
+								<li><a href="{{.RepoLink}}/branches">{{if $de}}Neuer Branch{{else}}New branch{{end}}</a></li>
+								<li><a href="{{.RepoLink}}/releases/new">{{if $de}}Neuer Tag / Release{{else}}New tag / release{{end}}</a></li>
+							</ul>
+						</div>
+					</details>
+				{{end}}
+
+				{{if and $isHomepage (.Repository.IsTemplate)}}
+					<a role="button" class="ui small button" href="{{AppSubUrl}}/repo/create?template_id={{.Repository.ID}}">{{ctx.Locale.Tr "repo.use_template"}}</a>
+				{{end}}
+
+				{{if not .IsViewFile}}
+					<a href="{{.Repository.Link}}/find/{{.BranchNameSubURL}}" class="ui small button">{{if $de}}Datei finden{{else}}Find file{{end}}</a>
+				{{end}}
+
+				{{if $isHomepage}}
+					{{template "custom/lab_code_dropdown" .}}
+				{{end}}
+
+				{{if and (not .IsViewFile) (not .IsBlame)}}
+					<details class="dropdown dir-rtl gl-dropdown">
+						<summary class="ui small icon button gl-kebab" data-tooltip-content="{{ctx.Locale.Tr "repo.more_operations"}}" aria-label="{{ctx.Locale.Tr "repo.more_operations"}}">{{svg "octicon-kebab-horizontal"}}</summary>
+						<div class="content">
+							<ul>
+								<li><a href="{{.RepoLink}}/search">{{svg "octicon-search"}} {{if $de}}Code durchsuchen{{else}}Search code{{end}}</a></li>
+								{{if and .CanCompareOrPull .IsViewBranch (not .Repository.IsArchived)}}
+									{{$cmpBranch := ""}}
+									{{if ne .Repository.ID .BaseRepo.ID}}
+										{{$cmpBranch = printf "%s/%s:" (.Repository.OwnerName|PathEscape) (.Repository.Name|PathEscape)}}
+									{{end}}
+									{{$cmpBranch = print $cmpBranch (.BranchName|PathEscapeSegments)}}
+									<li><a id="new-pull-request" href="{{printf "%s/compare/%s...%s" .BaseRepo.Link (.BaseRepo.DefaultBranch|PathEscapeSegments) $cmpBranch}}">{{svg "octicon-git-pull-request"}} {{if .PullRequestCtx.Allowed}}{{ctx.Locale.Tr "repo.pulls.compare_changes"}}{{else}}{{ctx.Locale.Tr "action.compare_branch"}}{{end}}</a></li>
+								{{end}}
+								{{if and (not $isHomepage) (not $.DisableDownloadSourceArchives)}}
+									<li><a class="archive-link" href="{{$.RepoLink}}/archive/{{PathEscapeSegments (printf "%s:%s" $.RefName .TreePath)}}.zip" rel="nofollow">{{svg "octicon-file-zip"}} {{ctx.Locale.Tr "repo.download_zip"}}</a></li>
+									<li><a class="archive-link" href="{{$.RepoLink}}/archive/{{PathEscapeSegments (printf "%s:%s" $.RefName .TreePath)}}.tar.gz" rel="nofollow">{{svg "octicon-file-zip"}} {{ctx.Locale.Tr "repo.download_tar"}}</a></li>
+								{{end}}
+								{{if and $isHomepage .CitationFile}}
+									<li><a class="citation-link" href="{{$.RepoLink}}/src/branch/{{$.BranchName}}/{{$.CitationFile}}">{{svg "octicon-cross-reference"}} {{ctx.Locale.Tr "repo.cite_this_repo"}}</a></li>
+								{{end}}
+							</ul>
+						</div>
+					</details>
+				{{end}}
+			</div>
+		</div>
+
+		{{if (not .Repository.IsArchived)}}
+			{{template "repo/code/recently_pushed_new_branches" .}}
+			{{template "repo/code/fork_sync_message" .}}
+		{{end}}
+
+		{{if .IsViewFile}}
+			{{template "repo/view_file" .}}
+		{{else if .IsBlame}}
+			{{template "repo/blame" .}}
+		{{else}}{{/* IsViewDirectory */}}
+			{{template "custom/lab_last_commit" .}}
+			{{template "repo/view_list" .}}
+		{{end}}
+		</div>{{/* .gl-repo-main */}}
+
+		{{if $showAside}}
+		<aside class="gl-repo-aside">
+			<h2>{{if $de}}Projektinformationen{{else}}Project information{{end}}</h2>
+			{{$description := .Repository.DescriptionHTML $.Context}}
+			{{if $description}}<p class="gl-aside-desc" id="repo-desc">{{$description | RenderCodeBlock}}</p>{{end}}
+			{{if .Repository.Website}}<p class="gl-aside-desc"><a class="link" href="{{.Repository.Website}}">{{svg "octicon-link"}} {{.Repository.Website}}</a></p>{{end}}
+
+			{{if and (.Permission.CanRead $.UnitTypeCode) (not .IsEmptyRepo) .LanguageStats}}
+				<details class="stats gl-lang-stats" id="language-stats">
+					<summary>
+						<stats-bar>
+							{{range .LanguageStats}}
+								<div class="slice" style="width: {{.Percentage}}%; background-color: {{.Color}}" data-tooltip-placement="top" data-tooltip-content={{.Language}} data-tooltip-follow-cursor="horizontal"></div>
+							{{end}}
+						</stats-bar>
+					</summary>
+					<ul>
+						{{range .LanguageStats}}
+							<li><i class="color-icon" style="background-color: {{.Color}}"></i><span>{{if eq .Language "other"}}{{ctx.Locale.Tr "repo.language_other"}}{{else}}{{.Language}}{{end}}</span> {{.Percentage}}%</li>
+						{{end}}
+					</ul>
+				</details>
+			{{end}}
+
+			{{if and (.Permission.CanRead $.UnitTypeCode) (not .IsEmptyRepo)}}
+			<ul class="gl-aside-list">
+				<li><a href="{{.RepoLink}}/commits/{{.BranchNameSubURL}}">{{svg "octicon-git-commit"}} <b>{{ctx.Locale.PrettyNumber .CommitsCount}}</b> Commits</a></li>
+				<li><a href="{{.RepoLink}}/branches">{{svg "octicon-git-branch"}} <b>{{ctx.Locale.PrettyNumber .BranchesCount}}</b> Branches</a></li>
+				<li><a href="{{.RepoLink}}/tags">{{svg "octicon-tag"}} <b>{{ctx.Locale.PrettyNumber .NumTags}}</b> Tags</a></li>
+				<li><span {{if not (eq .Repository.Size 0)}}data-tooltip-content="{{.Repository.SizeDetailsString ctx.Locale}}"{{end}} data-test-name="repo-size">{{$fileSizeFields := ctx.Locale.TrSize .Repository.Size}}{{svg "octicon-database"}} <b>{{$fileSizeFields.PrettyNumber}} {{$fileSizeFields.TranslatedUnit}}</b> {{if $de}}Projektspeicher{{else}}Project storage{{end}}</span></li>
+			</ul>
+			{{end}}
+
+			<div class="gl-aside-section repo-topics" id="repo-topics">
+				{{range .Topics}}
+					<a class="repo-topic ui label" href="{{AppSubUrl}}/explore/repos?q={{.}}&topic=1">{{.}}</a>
+				{{end}}
+				{{if and .Permission.IsAdmin (not .Repository.IsArchived)}}
+					<button id="manage_topic" class="btn interact-fg tw-text-12">{{svg "octicon-plus" 14}} {{ctx.Locale.Tr "repo.topic.manage_topics"}}</button>
+				{{end}}
+			</div>
+			{{if and .Permission.IsAdmin (not .Repository.IsArchived)}}
+			<div class="ui form tw-hidden tw-flex tw-flex-col tw-gap-2" id="topic_edit">
+				<input type="text" id="topic-input" name="topics" value="{{StringUtils.Join .Topics ","}}">
+				<div class="tw-flex tw-gap-2">
+					<button class="ui small button" id="cancel_topic_edit">{{ctx.Locale.Tr "cancel"}}</button>
+					<button class="ui small primary button" id="save_topic" data-link="{{.RepoLink}}/topics">{{ctx.Locale.Tr "save"}}</button>
+				</div>
+			</div>
+			{{end}}
+
+			<div class="gl-aside-section">
+				<div class="gl-aside-label">{{if $de}}Erstellt am{{else}}Created on{{end}}</div>
+				<div>{{DateUtils.AbsoluteShort .Repository.CreatedUnix}}</div>
+			</div>
+		</aside>
+		{{end}}
+		</div>{{/* .gl-repo-layout */}}
+	</div>
+</div>
+{{template "base/footer" .}}

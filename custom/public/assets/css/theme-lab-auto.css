@@ -1,0 +1,3 @@
+/* Forge Lab – follows the OS light/dark preference */
+@import url("./theme-lab-light.css") (prefers-color-scheme: light);
+@import url("./theme-lab-dark.css") (prefers-color-scheme: dark);

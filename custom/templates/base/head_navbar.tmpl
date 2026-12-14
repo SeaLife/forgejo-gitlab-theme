@@ -1,0 +1,397 @@
+{{/*
+	Forge Lab: replaces Forgejo's navbar with
+	  - a global top bar (logo, search, create, counters, user menu),
+	  - a left sidebar with context navigation (project / group / your work) in folding sections,
+	  - a breadcrumb row at the top of the content panel.
+	Based on Forgejo 17 base/head_navbar.tmpl – keep the stopwatch, notification_count and logout markup
+	in sync on major updates (Forgejo's JS looks them up by class/id).
+*/}}
+{{$de := StringUtils.HasPrefix ctx.Locale.Lang "de"}}
+{{$notificationUnreadCount := 0}}
+{{if and .IsSigned .NotificationUnreadCount}}
+	{{$notificationUnreadCount = call .NotificationUnreadCount}}
+{{end}}
+{{$isRepo := and .Repository .RepoLink}}
+{{$isOrg := and (not $isRepo) .ContextUser .ContextUser.IsOrganization}}
+{{$noNav := and .IsSigned .HideNavbarLinks}}
+{{$crumb := ""}}
+
+<header id="gl-topbar">
+	<div class="gl-tb-start">
+		<button type="button" class="gl-icon-btn gl-sb-open" data-gl-sidebar-toggle aria-label="{{ctx.Locale.Tr "toggle_menu"}}">{{svg "octicon-sidebar-expand"}}</button>
+		<a class="gl-tb-logo" href="{{AppSubUrl}}/" aria-label="{{if .IsSigned}}{{ctx.Locale.Tr "dashboard"}}{{else}}{{ctx.Locale.Tr "home"}}{{end}}">
+			<img width="24" height="24" src="{{AssetUrlPrefix}}/img/logo.svg" alt="{{ctx.Locale.Tr "logo"}}" aria-hidden="true">
+		</a>
+	</div>
+
+	{{if not $noNav}}
+	<form class="gl-tb-search" action="{{AppSubUrl}}/explore/repos" method="get" role="search">
+		{{svg "octicon-search"}}
+		<input type="search" name="q" placeholder="{{if $de}}Suchen oder gehe zu …{{else}}Search or go to…{{end}}" aria-label="{{ctx.Locale.Tr "search.search"}}">
+		<kbd>/</kbd>
+	</form>
+	{{end}}
+
+	<div class="gl-tb-end">
+	{{if .IsSigned}}
+		<form id="logout-user-action" action="{{AppSubUrl}}/user/logout" method="POST" class="tw-hidden"></form>
+		{{if not $noNav}}
+			<details class="dropdown dir-rtl gl-tb-create">
+				<summary class="gl-icon-btn gl-btn-filled" data-tooltip-content="{{ctx.Locale.Tr "create_new"}}" aria-label="{{ctx.Locale.Tr "create_new"}}">{{svg "octicon-plus"}}</summary>
+				<div class="content">
+					<ul>
+						<li><a href="{{AppSubUrl}}/repo/create">{{svg "octicon-repo"}} {{ctx.Locale.Tr "new_repo.link"}}</a></li>
+						{{if not .DisableMigrations}}
+							<li><a href="{{AppSubUrl}}/repo/migrate">{{svg "octicon-repo-push"}} {{ctx.Locale.Tr "new_migrate.link"}}</a></li>
+						{{end}}
+						{{if .SignedUser.CanCreateOrganization}}
+							<li><a href="{{AppSubUrl}}/org/create">{{svg "octicon-organization"}} {{ctx.Locale.Tr "new_org.link"}}</a></li>
+						{{end}}
+					</ul>
+				</div>
+			</details>
+			<span class="gl-tb-divider" aria-hidden="true"></span>
+			{{if not .UnitIssuesGlobalDisabled}}
+				<a class="gl-tb-counter{{if .PageIsIssues}} active{{end}}" href="{{AppSubUrl}}/issues" data-tooltip-content="{{ctx.Locale.Tr "issues"}}" aria-label="{{ctx.Locale.Tr "issues"}}">{{svg "octicon-issue-opened"}}</a>
+			{{end}}
+			{{if not .UnitPullsGlobalDisabled}}
+				<a class="gl-tb-counter{{if .PageIsPulls}} active{{end}}" href="{{AppSubUrl}}/pulls" data-tooltip-content="{{ctx.Locale.Tr "pull_requests"}}" aria-label="{{ctx.Locale.Tr "pull_requests"}}">{{svg "octicon-git-pull-request"}}</a>
+			{{end}}
+			<a class="gl-tb-counter" href="{{AppSubUrl}}/notifications" data-tooltip-content="{{ctx.Locale.Tr "notifications"}}" aria-label="{{ctx.Locale.Tr "notifications"}}">
+				<span class="notification-icon-relative">{{svg "octicon-bell"}}</span>
+				<span class="notification_count{{if not $notificationUnreadCount}} tw-hidden{{end}}">{{$notificationUnreadCount}}</span>
+			</a>
+			{{if EnableTimetracking}}
+				<a class="active-stopwatch-trigger gl-tb-counter{{if not .ActiveStopwatch}} tw-hidden{{end}}" href="{{.ActiveStopwatch.IssueLink}}" data-tippy-content="{{ctx.Locale.Tr "active_stopwatch"}}" aria-label="{{ctx.Locale.Tr "active_stopwatch"}}">
+					<span class="notification-icon-relative">{{svg "octicon-stopwatch"}}<span class="header-stopwatch-dot"></span></span>
+				</a>
+				<div class="active-stopwatch-popup item tippy-target tw-p-2">
+					<div class="tw-flex tw-items-center">
+						<a class="stopwatch-link tw-flex tw-items-center" href="{{.ActiveStopwatch.IssueLink}}">
+							{{svg "octicon-issue-opened" 16 "tw-mr-2"}}
+							<span class="stopwatch-issue">{{.ActiveStopwatch.RepoSlug}}#{{.ActiveStopwatch.IssueIndex}}</span>
+							<span class="ui primary label stopwatch-time tw-my-0 tw-mx-4" data-seconds="{{.ActiveStopwatch.Seconds}}">
+								{{if .ActiveStopwatch}}{{Sec2Time .ActiveStopwatch.Seconds}}{{end}}
+							</span>
+						</a>
+						<form class="stopwatch-commit" method="post" action="{{.ActiveStopwatch.IssueLink}}/times/stopwatch/toggle">
+							<button type="submit" class="ui button mini compact basic icon" data-tooltip-content="{{ctx.Locale.Tr "repo.issues.stop_tracking"}}">{{svg "octicon-square-fill"}}</button>
+						</form>
+						<form class="stopwatch-cancel" method="post" action="{{.ActiveStopwatch.IssueLink}}/times/stopwatch/cancel">
+							<button type="submit" class="ui button mini compact basic icon" data-tooltip-content="{{ctx.Locale.Tr "repo.issues.cancel_tracking"}}">{{svg "octicon-trash"}}</button>
+						</form>
+					</div>
+				</div>
+			{{end}}
+		{{end}}
+		<details class="dropdown dir-rtl gl-tb-user">
+			<summary class="gl-icon-btn gl-tb-avatar" data-tooltip-content="{{ctx.Locale.Tr "user_profile_and_more"}}" aria-label="{{ctx.Locale.Tr "user_profile_and_more"}}">
+				{{ctx.AvatarUtils.Avatar .SignedUser 28}}
+			</summary>
+			<div class="content">
+				<span class="header gl-user-header">
+					<strong>{{.SignedUser.DisplayName}}</strong>
+					<span>@{{.SignedUser.Name}}</span>
+				</span>
+				<hr>
+				<ul>
+					{{if not $noNav}}
+					<li><a href="{{.SignedUser.HomeLink}}">{{svg "octicon-person"}} {{ctx.Locale.Tr "your_profile"}}</a></li>
+					{{if not .DisableStars}}
+						<li><a href="{{.SignedUser.HomeLink}}?tab=stars">{{svg "octicon-star"}} {{ctx.Locale.Tr "your_starred"}}</a></li>
+					{{end}}
+					<li><a href="{{AppSubUrl}}/notifications/subscriptions">{{svg "octicon-bell"}} {{ctx.Locale.Tr "notification.subscriptions"}}</a></li>
+					<li><a {{if .PageIsUserSettings}}class="active"{{end}} href="{{AppSubUrl}}/user/settings">{{svg "octicon-tools"}} {{ctx.Locale.Tr "your_settings"}}</a></li>
+					<li><a href="{{AppSubUrl}}/user/settings/appearance">{{svg "octicon-paintbrush"}} {{ctx.Locale.Tr "settings.appearance"}}</a></li>
+					<hr>
+					{{end}}
+					<li><button form="logout-user-action">{{svg "octicon-sign-out"}} {{ctx.Locale.Tr "sign_out"}}</button></li>
+				</ul>
+			</div>
+		</details>
+	{{else}}
+		<a class="ui basic button gl-tb-btn{{if .PageIsSignIn}} active{{end}}" rel="nofollow" href="{{AppSubUrl}}/user/login{{if not .PageIsSignIn}}?redirect_to={{.CurrentURL}}{{end}}">{{ctx.Locale.Tr "sign_in"}}</a>
+		{{if .ShowRegistrationButton}}
+			<a class="ui primary button gl-tb-btn" href="{{AppSubUrl}}/user/sign_up">{{ctx.Locale.Tr "register"}}</a>
+		{{end}}
+	{{end}}
+	</div>
+</header>
+
+<aside id="gl-sidebar" aria-label="{{ctx.Locale.Tr "aria.navbar"}}">
+	<nav class="gl-sb-nav">
+	{{if $noNav}}
+		{{/* e.g. forced password change: no navigation */}}
+	{{else if $isRepo}}
+		{{$repo := .Repository}}
+		{{$isOverview := and .PageIsViewCode (eq .Link .RepoLink) (not .TreePath) (not .PageIsWiki) (not .PageIsCommits) (not .PageIsBranches) (not .PageIsTagList) (not .IsBlame)}}
+		<div class="gl-sb-context-label">{{if $de}}Projekt{{else}}Project{{end}}</div>
+		<a class="gl-sb-context{{if $isOverview}} active{{end}}" href="{{.RepoLink}}">
+			{{template "custom/lab_avatar" (dict "Name" $repo.Name "ID" $repo.ID "Src" ($repo.RelAvatarLink ctx) "Size" 20)}}
+			<span class="gl-truncate">{{$repo.Name}}</span>
+		</a>
+		{{if not (or $repo.IsBeingCreated $repo.IsBroken)}}
+			{{$canCode := .Permission.CanRead $.UnitTypeCode}}
+			{{$canIssues := .Permission.CanRead $.UnitTypeIssues}}
+			{{$canExtIssues := .Permission.CanRead $.UnitTypeExternalTracker}}
+			{{$canPulls := and $repo.CanEnablePulls (.Permission.CanRead $.UnitTypePullRequests)}}
+			{{$canProjects := and (not .UnitProjectsGlobalDisabled) (.Permission.CanRead $.UnitTypeProjects)}}
+			{{$canWiki := .Permission.CanRead $.UnitTypeWiki}}
+			{{$canExtWiki := .Permission.CanRead $.UnitTypeExternalWiki}}
+			{{$canReleases := and (.Permission.CanRead $.UnitTypeReleases) (not .IsEmptyRepo)}}
+			{{$canPackages := .Permission.CanRead $.UnitTypePackages}}
+			{{$canActions := and .EnableActions (not .UnitActionsGlobalDisabled) (.Permission.CanRead $.UnitTypeActions)}}
+			{{$canActivity := .Permission.CanReadAny $.UnitTypeCode $.UnitTypePullRequests $.UnitTypeIssues $.UnitTypeReleases}}
+			{{$codeSub := or .PageIsCommits .PageIsBranches .PageIsTagList}}
+			{{$issuesActive := and .PageIsIssueList (not .PageIsMilestones) (not .PageIsLabels)}}
+
+			{{if or $canIssues $canPulls}}
+				<details class="gl-section gl-pinned" data-section="repo-pinned" open>
+					<summary>{{svg "octicon-pin"}}<span>{{if $de}}Angeheftet{{else}}Pinned{{end}}</span>{{svg "octicon-chevron-right" 16 "gl-chevron"}}</summary>
+					{{if $canIssues}}
+						<a class="gl-nav-item{{if $issuesActive}} active{{end}}" href="{{.RepoLink}}/issues">
+							{{ctx.Locale.Tr "repo.issues"}}<span class="gl-badge">{{CountFmt ($repo.NumOpenIssues ctx)}}</span>
+						</a>
+					{{end}}
+					{{if $canPulls}}
+						<a class="gl-nav-item{{if .PageIsPullList}} active{{end}}" href="{{.RepoLink}}/pulls">
+							{{ctx.Locale.Tr "repo.pulls"}}<span class="gl-badge">{{CountFmt ($repo.NumOpenPulls ctx)}}</span>
+						</a>
+					{{end}}
+				</details>
+			{{end}}
+
+			{{if $canActivity}}
+				<details class="gl-section" data-section="repo-manage"{{if or .PageIsActivity .PageIsLabels}} open{{end}}>
+					<summary>{{svg "octicon-briefcase"}}<span>{{if $de}}Verwalten{{else}}Manage{{end}}</span>{{svg "octicon-chevron-right" 16 "gl-chevron"}}</summary>
+					<a class="gl-nav-item{{if .PageIsActivity}} active{{end}}" href="{{.RepoLink}}/activity">{{ctx.Locale.Tr "repo.activity"}}</a>
+					{{if or $canIssues $canPulls}}
+						<a class="gl-nav-item{{if .PageIsLabels}} active{{end}}" href="{{.RepoLink}}/labels">{{ctx.Locale.Tr "repo.labels"}}</a>
+					{{end}}
+				</details>
+			{{end}}
+
+			{{if or $canIssues $canExtIssues $canProjects $canWiki $canExtWiki}}
+				<details class="gl-section" data-section="repo-plan"{{if or .IsProjectsPage .PageIsMilestones .PageIsWiki}} open{{end}}>
+					<summary>{{svg "octicon-issue-opened"}}<span>{{if $de}}Planen{{else}}Plan{{end}}</span>{{svg "octicon-chevron-right" 16 "gl-chevron"}}</summary>
+					{{if $canIssues}}
+						<a class="gl-nav-item{{if $issuesActive}} active{{end}}" href="{{.RepoLink}}/issues">{{ctx.Locale.Tr "repo.issues"}}<span class="gl-badge">{{CountFmt ($repo.NumOpenIssues ctx)}}</span></a>
+					{{else if $canExtIssues}}
+						<a class="gl-nav-item" href="{{.RepoExternalIssuesLink}}" target="_blank" rel="noopener noreferrer">{{ctx.Locale.Tr "repo.issues"}} {{svg "octicon-link-external" 12}}</a>
+					{{end}}
+					{{if $canProjects}}
+						<a class="gl-nav-item{{if .IsProjectsPage}} active{{end}}" href="{{.RepoLink}}/projects">
+							{{ctx.Locale.Tr "repo.project"}}
+							{{if $repo.NumOpenProjects}}<span class="gl-badge">{{CountFmt $repo.NumOpenProjects}}</span>{{end}}
+						</a>
+					{{end}}
+					{{if or $canIssues $canPulls}}
+						<a class="gl-nav-item{{if .PageIsMilestones}} active{{end}}" href="{{.RepoLink}}/milestones">{{ctx.Locale.Tr "repo.milestones"}}</a>
+					{{end}}
+					{{if $canWiki}}
+						<a class="gl-nav-item{{if .PageIsWiki}} active{{end}}" href="{{.RepoLink}}/wiki">{{ctx.Locale.Tr "repo.wiki"}}</a>
+					{{else if $canExtWiki}}
+						<a class="gl-nav-item" href="{{($repo.MustGetUnit $.Context $.UnitTypeExternalWiki).ExternalWikiConfig.ExternalWikiURL}}" target="_blank" rel="noopener noreferrer">{{ctx.Locale.Tr "repo.wiki"}} {{svg "octicon-link-external" 12}}</a>
+					{{end}}
+				</details>
+			{{end}}
+
+			{{if or $canCode $canPulls}}
+				<details class="gl-section" data-section="repo-code"{{if or (and .PageIsViewCode (not $isOverview)) $codeSub .PageIsComparePull}} open{{end}}>
+					<summary>{{svg "octicon-code"}}<span>Code</span>{{svg "octicon-chevron-right" 16 "gl-chevron"}}</summary>
+					{{if $canPulls}}
+						<a class="gl-nav-item{{if .PageIsPullList}} active{{end}}" href="{{.RepoLink}}/pulls">{{ctx.Locale.Tr "repo.pulls"}}<span class="gl-badge">{{CountFmt ($repo.NumOpenPulls ctx)}}</span></a>
+					{{end}}
+					{{if $canCode}}
+						<a class="gl-nav-item{{if and .PageIsViewCode (not $isOverview) (not $codeSub)}} active{{end}}" href="{{.RepoLink}}/src/branch/{{PathEscapeSegments $repo.DefaultBranch}}">Repository</a>
+						{{if not .IsEmptyRepo}}
+							<a class="gl-nav-item{{if .PageIsBranches}} active{{end}}" href="{{.RepoLink}}/branches">{{ctx.Locale.Tr "repo.branches"}}</a>
+							<a class="gl-nav-item{{if and .PageIsCommits (not .Graph)}} active{{end}}" href="{{.RepoLink}}/commits/branch/{{PathEscapeSegments $repo.DefaultBranch}}">Commits</a>
+							<a class="gl-nav-item{{if .PageIsTagList}} active{{end}}" href="{{.RepoLink}}/tags">{{ctx.Locale.Tr "repo.tags"}}</a>
+							<a class="gl-nav-item{{if .Graph}} active{{end}}" href="{{.RepoLink}}/graph">{{if $de}}Repository-Graph{{else}}Repository graph{{end}}</a>
+							<a class="gl-nav-item{{if .PageIsComparePull}} active{{end}}" href="{{.RepoLink}}/compare">{{if $de}}Revisionen vergleichen{{else}}Compare revisions{{end}}</a>
+						{{end}}
+					{{end}}
+				</details>
+			{{end}}
+
+			{{if $canActions}}
+				<details class="gl-section" data-section="repo-build"{{if .PageIsActions}} open{{end}}>
+					<summary>{{svg "octicon-rocket"}}<span>{{if $de}}Erstellen{{else}}Build{{end}}</span>{{svg "octicon-chevron-right" 16 "gl-chevron"}}</summary>
+					<a class="gl-nav-item{{if .PageIsActions}} active{{end}}" href="{{.RepoLink}}/actions">
+						{{ctx.Locale.Tr "actions.actions"}}
+						{{if .NumOpenActionRuns}}<span class="gl-badge">{{CountFmt .NumOpenActionRuns}}</span>{{end}}
+					</a>
+				</details>
+			{{end}}
+
+			{{if or $canReleases $canPackages}}
+				<details class="gl-section" data-section="repo-deploy"{{if or .PageIsReleaseList .IsPackagesPage}} open{{end}}>
+					<summary>{{svg "octicon-package"}}<span>{{if $de}}Bereitstellen{{else}}Deploy{{end}}</span>{{svg "octicon-chevron-right" 16 "gl-chevron"}}</summary>
+					{{if $canReleases}}
+						<a class="gl-nav-item{{if .PageIsReleaseList}} active{{end}}" href="{{.RepoLink}}/releases">
+							{{ctx.Locale.Tr "repo.releases"}}
+							{{if .NumReleases}}<span class="gl-badge">{{CountFmt .NumReleases}}</span>{{end}}
+						</a>
+					{{end}}
+					{{if $canPackages}}
+						<a class="gl-nav-item{{if .IsPackagesPage}} active{{end}}" href="{{.RepoLink}}/packages">
+							{{ctx.Locale.Tr "packages.title"}}
+							{{if .NumPackages}}<span class="gl-badge">{{CountFmt .NumPackages}}</span>{{end}}
+						</a>
+					{{end}}
+				</details>
+			{{end}}
+
+			{{template "custom/extra_tabs" .}}
+
+			{{if and RepoFlagsEnabled .SignedUser.IsAdmin}}
+				<a class="gl-nav-top{{if .IsRepoFlagsPage}} active{{end}}" href="{{.RepoLink}}/flags">{{svg "octicon-milestone"}}<span>{{ctx.Locale.Tr "repo.admin.manage_flags"}}</span></a>
+			{{end}}
+		{{end}}
+		{{if .Permission.IsAdmin}}
+			<a id="settings-btn" class="gl-nav-top{{if .PageIsRepoSettings}} active{{end}}" href="{{.RepoLink}}/settings">{{svg "octicon-gear"}}<span>{{ctx.Locale.Tr "repo.settings"}}</span></a>
+		{{end}}
+
+		{{/* breadcrumb: section name */}}
+		{{if .PageIsRepoSettings}}{{$crumb = ctx.Locale.Tr "repo.settings"}}
+		{{else if .PageIsActivity}}{{$crumb = ctx.Locale.Tr "repo.activity"}}
+		{{else if .PageIsMilestones}}{{$crumb = ctx.Locale.Tr "repo.milestones"}}
+		{{else if .PageIsLabels}}{{$crumb = ctx.Locale.Tr "repo.labels"}}
+		{{else if .PageIsIssueList}}{{$crumb = ctx.Locale.Tr "repo.issues"}}
+		{{else if .PageIsPullList}}{{$crumb = ctx.Locale.Tr "repo.pulls"}}
+		{{else if .IsProjectsPage}}{{$crumb = ctx.Locale.Tr "repo.project"}}
+		{{else if .PageIsWiki}}{{$crumb = ctx.Locale.Tr "repo.wiki"}}
+		{{else if .Graph}}{{$crumb = (print (ctx.Locale.Tr "repo.commit_graph"))}}
+		{{else if .PageIsCommits}}{{$crumb = "Commits"}}
+		{{else if .PageIsBranches}}{{$crumb = ctx.Locale.Tr "repo.branches"}}
+		{{else if .PageIsTagList}}{{$crumb = ctx.Locale.Tr "repo.tags"}}
+		{{else if .PageIsReleaseList}}{{$crumb = ctx.Locale.Tr "repo.releases"}}
+		{{else if .IsPackagesPage}}{{$crumb = ctx.Locale.Tr "packages.title"}}
+		{{else if .PageIsActions}}{{$crumb = ctx.Locale.Tr "actions.actions"}}
+		{{else if and .PageIsViewCode (not $isOverview)}}{{$crumb = "Repository"}}
+		{{end}}
+
+	{{else if $isOrg}}
+		{{$org := .ContextUser}}
+		{{$orgLink := print AppSubUrl "/org/" (PathEscape $org.Name)}}
+		<div class="gl-sb-context-label">{{if $de}}Gruppe{{else}}Group{{end}}</div>
+		<a class="gl-sb-context{{if .PageIsViewRepositories}} active{{end}}" href="{{$org.HomeLink}}">
+			{{template "custom/lab_avatar" (dict "Name" $org.Name "ID" $org.ID "Src" ($org.AvatarLink ctx) "Size" 20)}}
+			<span class="gl-truncate">{{$org.DisplayName}}</span>
+		</a>
+		<details class="gl-section" data-section="org-manage"{{if or .PageIsOrgMembers .PageIsOrgTeams}} open{{end}}>
+			<summary>{{svg "octicon-briefcase"}}<span>{{if $de}}Verwalten{{else}}Manage{{end}}</span>{{svg "octicon-chevron-right" 16 "gl-chevron"}}</summary>
+			<a class="gl-nav-item{{if .PageIsOrgMembers}} active{{end}}" href="{{$orgLink}}/members">
+				{{ctx.Locale.Tr "org.members"}}
+				{{if .NumMembers}}<span class="gl-badge">{{.NumMembers}}</span>{{end}}
+			</a>
+			{{if .IsOrganizationMember}}
+				<a class="gl-nav-item{{if .PageIsOrgTeams}} active{{end}}" href="{{$orgLink}}/teams">
+					{{ctx.Locale.Tr "org.teams"}}
+					{{if .NumTeams}}<span class="gl-badge">{{.NumTeams}}</span>{{end}}
+				</a>
+				<a class="gl-nav-item" href="{{$orgLink}}/dashboard">{{ctx.Locale.Tr "org.open_dashboard"}}</a>
+			{{end}}
+		</details>
+		<details class="gl-section" data-section="org-plan"{{if .PageIsViewProjects}} open{{end}}>
+			<summary>{{svg "octicon-issue-opened"}}<span>{{if $de}}Planen{{else}}Plan{{end}}</span>{{svg "octicon-chevron-right" 16 "gl-chevron"}}</summary>
+			<a class="gl-nav-item{{if .PageIsViewProjects}} active{{end}}" href="{{$org.HomeLink}}/-/projects">
+				{{ctx.Locale.Tr "user.projects"}}
+				{{if .ProjectCount}}<span class="gl-badge">{{.ProjectCount}}</span>{{end}}
+			</a>
+		</details>
+		<details class="gl-section" data-section="org-code"{{if .IsCodePage}} open{{end}}>
+			<summary>{{svg "octicon-code"}}<span>Code</span>{{svg "octicon-chevron-right" 16 "gl-chevron"}}</summary>
+			<a class="gl-nav-item" href="{{$org.HomeLink}}">
+				{{ctx.Locale.Tr "user.repositories"}}
+				{{if .RepoCount}}<span class="gl-badge">{{.RepoCount}}</span>{{end}}
+			</a>
+			{{if .IsRepoIndexerEnabled}}
+				<a class="gl-nav-item{{if .IsCodePage}} active{{end}}" href="{{$org.HomeLink}}/-/code">{{ctx.Locale.Tr "org.code"}}</a>
+			{{end}}
+		</details>
+		<details class="gl-section" data-section="org-deploy"{{if .IsPackagesPage}} open{{end}}>
+			<summary>{{svg "octicon-package"}}<span>{{if $de}}Bereitstellen{{else}}Deploy{{end}}</span>{{svg "octicon-chevron-right" 16 "gl-chevron"}}</summary>
+			<a class="gl-nav-item{{if .IsPackagesPage}} active{{end}}" href="{{$org.HomeLink}}/-/packages">
+				{{ctx.Locale.Tr "packages.title"}}
+				{{if .PackageCount}}<span class="gl-badge">{{.PackageCount}}</span>{{end}}
+			</a>
+		</details>
+		{{if .IsOrganizationOwner}}
+			<a id="settings-btn" class="gl-nav-top{{if .PageIsOrgSettings}} active{{end}}" href="{{$orgLink}}/settings">{{svg "octicon-gear"}}<span>{{ctx.Locale.Tr "repo.settings"}}</span></a>
+		{{end}}
+
+		{{if .PageIsOrgSettings}}{{$crumb = ctx.Locale.Tr "repo.settings"}}
+		{{else if .PageIsOrgMembers}}{{$crumb = ctx.Locale.Tr "org.members"}}
+		{{else if .PageIsOrgTeams}}{{$crumb = ctx.Locale.Tr "org.teams"}}
+		{{else if .PageIsViewProjects}}{{$crumb = ctx.Locale.Tr "user.projects"}}
+		{{else if .IsPackagesPage}}{{$crumb = ctx.Locale.Tr "packages.title"}}
+		{{else if .IsCodePage}}{{$crumb = ctx.Locale.Tr "org.code"}}
+		{{end}}
+
+	{{else if .IsSigned}}
+		<div class="gl-sb-context-label">{{if $de}}Deine Arbeit{{else}}Your work{{end}}</div>
+		<a class="gl-nav-top{{if .PageIsDashboard}} active{{end}}" href="{{AppSubUrl}}/">{{svg "octicon-home"}}<span>{{if $de}}Startseite{{else}}Home{{end}}</span></a>
+		<a class="gl-nav-top{{if and .PageIsUserProfile (eq .ContextUser.ID .SignedUser.ID)}} active{{end}}" href="{{.SignedUser.HomeLink}}">{{svg "octicon-repo"}}<span>{{ctx.Locale.Tr "user.repositories"}}</span></a>
+		<a class="gl-nav-top{{if .PageIsExploreOrganizations}} active{{end}}" href="{{AppSubUrl}}/explore/organizations">{{svg "octicon-organization"}}<span>{{if $de}}Gruppen{{else}}Groups{{end}}</span></a>
+		{{if not .UnitIssuesGlobalDisabled}}
+			<a class="gl-nav-top{{if .PageIsIssues}} active{{end}}" href="{{AppSubUrl}}/issues">{{svg "octicon-issue-opened"}}<span>{{ctx.Locale.Tr "issues"}}</span></a>
+		{{end}}
+		{{if not .UnitPullsGlobalDisabled}}
+			<a class="gl-nav-top{{if .PageIsPulls}} active{{end}}" href="{{AppSubUrl}}/pulls">{{svg "octicon-git-pull-request"}}<span>{{ctx.Locale.Tr "pull_requests"}}</span></a>
+		{{end}}
+		<a class="gl-nav-top{{if .PageIsNotifications}} active{{end}}" href="{{AppSubUrl}}/notifications">{{svg "octicon-bell"}}<span>{{ctx.Locale.Tr "notifications"}}</span>{{if $notificationUnreadCount}}<span class="gl-badge">{{$notificationUnreadCount}}</span>{{end}}</a>
+		{{if and .ShowMilestonesDashboardPage (not (and .UnitIssuesGlobalDisabled .UnitPullsGlobalDisabled))}}
+			<a class="gl-nav-top{{if .PageIsMilestonesDashboard}} active{{end}}" href="{{AppSubUrl}}/milestones">{{svg "octicon-milestone"}}<span>{{ctx.Locale.Tr "milestones"}}</span></a>
+		{{end}}
+		<a class="gl-nav-top{{if or .PageIsExploreRepositories .PageIsExploreUsers}} active{{end}}" href="{{AppSubUrl}}/explore/repos">{{svg "octicon-telescope"}}<span>{{ctx.Locale.Tr "explore"}}</span></a>
+
+	{{else}}
+		<div class="gl-sb-context-label">{{ctx.Locale.Tr "explore"}}</div>
+		{{if not .IsLandingPageOrganizations}}
+			<a class="gl-nav-top{{if .PageIsExploreRepositories}} active{{end}}" href="{{AppSubUrl}}/explore/repos">{{svg "octicon-repo"}}<span>{{ctx.Locale.Tr "explore.repos"}}</span></a>
+		{{end}}
+		<a class="gl-nav-top{{if .PageIsExploreOrganizations}} active{{end}}" href="{{AppSubUrl}}/explore/organizations">{{svg "octicon-organization"}}<span>{{if $de}}Gruppen{{else}}Groups{{end}}</span></a>
+		<a class="gl-nav-top{{if .PageIsExploreUsers}} active{{end}}" href="{{AppSubUrl}}/explore/users">{{svg "octicon-people"}}<span>{{ctx.Locale.Tr "explore.users"}}</span></a>
+	{{end}}
+	{{template "custom/extra_links" .}}
+	</nav>
+
+	<div class="gl-sb-foot">
+		{{if .IsAdmin}}
+			<a class="gl-nav-top{{if .PageIsAdmin}} active{{end}}" href="{{AppSubUrl}}/admin">{{svg "octicon-server"}}<span>{{ctx.Locale.Tr "admin_panel"}}</span></a>
+		{{end}}
+		<a class="gl-nav-top" target="_blank" rel="noopener noreferrer" href="{{AppDocsURL "/"}}">{{svg "octicon-question"}}<span>{{ctx.Locale.Tr "help"}}</span></a>
+		<button type="button" class="gl-nav-top" data-gl-sidebar-toggle>{{svg "octicon-sidebar-collapse"}}<span>{{if $de}}Seitenleiste einklappen{{else}}Collapse sidebar{{end}}</span></button>
+	</div>
+</aside>
+{{/* restore folded sections before the first paint (lab.js only binds the listeners) */}}
+<script>try{var glFrom=sessionStorage.getItem('gl-nav-from');sessionStorage.removeItem('gl-nav-from');document.querySelectorAll('#gl-sidebar details.gl-section[data-section]').forEach(function(d){if(d.querySelector('.active')){if(glFrom===d.dataset.section)d.open=true;return;}var v=localStorage.getItem('gl-section:'+d.dataset.section);if(v==='1')d.open=true;else if(v==='0')d.open=false;});}catch(e){}</script>
+<div class="gl-sb-backdrop" data-gl-sidebar-toggle aria-hidden="true"></div>
+
+<nav class="gl-breadcrumbs" aria-label="Breadcrumb">
+	{{if $isRepo}}
+		<a href="{{.Repository.Owner.HomeLink}}">{{template "custom/lab_avatar" (dict "Name" .Repository.Owner.Name "ID" .Repository.Owner.ID "Src" (.Repository.Owner.AvatarLink ctx) "Size" 16)}}<span>{{.Repository.Owner.DisplayName}}</span></a>
+		<span class="gl-sep">/</span>
+		<a href="{{.RepoLink}}"{{if not $crumb}} aria-current="page"{{end}}>{{template "custom/lab_avatar" (dict "Name" .Repository.Name "ID" .Repository.ID "Src" (.Repository.RelAvatarLink ctx) "Size" 16)}}<span>{{.Repository.Name}}</span></a>
+		{{if $crumb}}<span class="gl-sep">/</span><span aria-current="page">{{$crumb}}</span>{{end}}
+	{{else if $isOrg}}
+		<a href="{{.ContextUser.HomeLink}}"{{if not $crumb}} aria-current="page"{{end}}>{{template "custom/lab_avatar" (dict "Name" .ContextUser.Name "ID" .ContextUser.ID "Src" (.ContextUser.AvatarLink ctx) "Size" 16)}}<span>{{.ContextUser.DisplayName}}</span></a>
+		{{if $crumb}}<span class="gl-sep">/</span><span aria-current="page">{{$crumb}}</span>{{end}}
+	{{else if .PageIsAdmin}}
+		<a href="{{AppSubUrl}}/admin">{{ctx.Locale.Tr "admin_panel"}}</a>
+		{{if .Title}}<span class="gl-sep">/</span><span aria-current="page">{{.Title}}</span>{{end}}
+	{{else if .PageIsUserSettings}}
+		<a href="{{AppSubUrl}}/user/settings">{{ctx.Locale.Tr "your_settings"}}</a>
+		{{if .Title}}<span class="gl-sep">/</span><span aria-current="page">{{.Title}}</span>{{end}}
+	{{else if .IsSigned}}
+		<a href="{{AppSubUrl}}/">{{if $de}}Deine Arbeit{{else}}Your work{{end}}</a>
+		<span class="gl-sep">/</span><span aria-current="page">{{if .PageIsDashboard}}{{if $de}}Startseite{{else}}Home{{end}}{{else}}{{.Title}}{{end}}</span>
+	{{else}}
+		<a href="{{AppSubUrl}}/">{{AppDisplayName}}</a>
+		{{if .Title}}<span class="gl-sep">/</span><span aria-current="page">{{.Title}}</span>{{end}}
+	{{end}}
+</nav>
+{{/* the scrolling part of the content panel – closed in base/footer.tmpl */}}
+<div class="gl-panel-scroll">

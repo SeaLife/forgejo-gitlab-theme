@@ -1,0 +1,54 @@
+{{/* Forge Lab: GitLab-like "Code" dropdown with clone URLs, open-with editors and source downloads. Context: repo page root. */}}
+{{$de := StringUtils.HasPrefix ctx.Locale.Lang "de"}}
+<details class="dropdown dir-rtl gl-dropdown gl-code-dropdown">
+	<summary class="ui small primary button">{{if $de}}Code{{else}}Code{{end}}{{svg "octicon-chevron-down" 14 "gl-caret"}}</summary>
+	<div class="content">
+		{{if $.CloneButtonShowSSH}}
+		<section>
+			<h3>{{if $de}}Mit SSH klonen{{else}}Clone with SSH{{end}}</h3>
+			<div class="gl-copy-field">
+				<input type="text" class="gl-clone-url" value="{{$.CloneButtonOriginLink.SSH}}" readonly aria-label="SSH URL" onfocus="this.select()">
+				<button type="button" class="ui small icon button" data-clipboard-text="{{$.CloneButtonOriginLink.SSH}}" data-tooltip-content="{{ctx.Locale.Tr "copy_url"}}" aria-label="{{ctx.Locale.Tr "copy_url"}}">{{svg "octicon-copy" 14}}</button>
+			</div>
+		</section>
+		{{end}}
+		{{if $.CloneButtonShowHTTPS}}
+		<section>
+			<h3>{{if $de}}Mit HTTPS klonen{{else}}Clone with HTTPS{{end}}</h3>
+			<div class="gl-copy-field">
+				<input type="text" class="gl-clone-url" value="{{$.CloneButtonOriginLink.HTTPS}}" readonly aria-label="HTTPS URL" onfocus="this.select()">
+				<button type="button" class="ui small icon button" data-clipboard-text="{{$.CloneButtonOriginLink.HTTPS}}" data-tooltip-content="{{ctx.Locale.Tr "copy_url"}}" aria-label="{{ctx.Locale.Tr "copy_url"}}">{{svg "octicon-copy" 14}}</button>
+			</div>
+		</section>
+		{{end}}
+		{{if .OpenWithEditorApps}}
+		<section>
+			<h3>{{if $de}}Öffnen mit{{else}}Open with{{end}}</h3>
+			{{range .OpenWithEditorApps}}
+			<div class="gl-open-with">
+				<span>{{.IconHTML}} {{.DisplayName}}</span>
+				<span class="gl-btn-group">
+					{{if $.CloneButtonShowSSH}}<a class="ui small button" data-href-template="{{.OpenURL}}" data-clone-link="{{$.CloneButtonOriginLink.SSH}}">SSH</a>{{end}}
+					{{if $.CloneButtonShowHTTPS}}<a class="ui small button" data-href-template="{{.OpenURL}}" data-clone-link="{{$.CloneButtonOriginLink.HTTPS}}">HTTPS</a>{{end}}
+				</span>
+			</div>
+			{{end}}
+		</section>
+		{{end}}
+		{{if not $.DisableDownloadSourceArchives}}
+		<section>
+			<h3>{{if $de}}Quellcode herunterladen{{else}}Download source code{{end}}</h3>
+			<div class="gl-btn-group gl-btn-group-fill">
+				<a class="ui small button archive-link" href="{{$.RepoLink}}/archive/{{PathEscapeSegments $.RefName}}.zip" rel="nofollow">zip</a>
+				<a class="ui small button archive-link" href="{{$.RepoLink}}/archive/{{PathEscapeSegments $.RefName}}.tar.gz" rel="nofollow">tar.gz</a>
+				<a class="ui small button archive-link" href="{{$.RepoLink}}/archive/{{PathEscapeSegments $.RefName}}.bundle" rel="nofollow">bundle</a>
+			</div>
+		</section>
+		{{end}}
+	</div>
+</details>
+<script>
+	document.querySelectorAll('.gl-code-dropdown [data-href-template]').forEach(function (a) {
+		a.href = a.getAttribute('data-href-template').replace('{url}', encodeURIComponent(a.getAttribute('data-clone-link')));
+	});
+</script>

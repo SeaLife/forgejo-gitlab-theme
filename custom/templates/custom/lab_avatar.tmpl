@@ -1,0 +1,3 @@
+{{/* Square project/group avatar: image if set, otherwise a tinted tile with the first letter (colour by ID).
+     Params: Name, ID, Src (may be empty), Size */}}
+{{if .Src}}<img class="gl-avatar" src="{{.Src}}" width="{{.Size}}" height="{{.Size}}" alt="" loading="lazy">{{else}}<span class="gl-avatar gl-avatar-identicon" data-id="{{.ID}}" style="--gl-avatar-size: {{.Size}}px" aria-hidden="true">{{StringUtils.ToUpper (slice .Name 0 1)}}</span>{{end}}

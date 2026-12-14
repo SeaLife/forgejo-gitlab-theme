@@ -1,0 +1,956 @@
+/*
+ * Forge Lab – layout & components (shared by light and dark).
+ * Colours come from the --gl-* tokens set in theme-lab-{light,dark}.css.
+ *
+ * Frame: a global top bar and the left sidebar sit on the "frame" colour; the page itself is a
+ * rounded, bordered panel (.full.height) next to them. Breadcrumbs open the panel.
+ *
+ *  1. Fonts & base          6. Buttons, inputs, labels, tabs, menus
+ *  2. Frame & panel         7. Boxes, lists, tables
+ *  3. Top bar               8. Project & group headers
+ *  4. Sidebar               9. Avatars
+ *  5. Breadcrumbs          10. Auth pages, footer, mobile
+ */
+
+/* 1. Fonts & base ------------------------------------------------------- */
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/inter-400.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-style: normal; font-display: swap; src: url("../fonts/inter-500.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-style: normal; font-display: swap; src: url("../fonts/inter-600.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/inter-700.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/jetbrains-mono-400.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 600; font-style: normal; font-display: swap; src: url("../fonts/jetbrains-mono-600.woff2") format("woff2"); }
+
+:root {
+  --fonts-proportional: "Inter", -apple-system, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fonts-monospace: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-weight-medium: 600;
+  --font-weight-semibold: 600;
+  --border-radius: 8px;
+  --border-radius-medium: 8px;
+  --border-radius-large: 12px;
+
+  --gl-sb-w: 240px;
+  --gl-topbar-h: 48px;
+  --gl-gap: 8px;
+}
+
+body {
+  font-feature-settings: "cv05", "ss01";
+  font-size: 14px;
+}
+a { color: var(--gl-link); }
+a:hover { color: var(--gl-link-hover); }
+::selection { background: var(--gl-selection); }
+
+/* no transitions until lab.js marks the page as painted (prevents flicker on navigation) */
+html:not(.gl-ready) :is(body, #gl-sidebar, #gl-sidebar *) { transition: none !important; }
+
+/* 2. Frame & panel -----------------------------------------------------
+ * Like GitLab: the window never scrolls. Top bar and sidebar stay put; the panel (.full.height) keeps
+ * the window's height, its breadcrumb row stays on top and only .gl-panel-scroll (page + footer) scrolls.
+ * .gl-panel-scroll is opened in base/head_navbar.tmpl and closed in base/footer.tmpl. */
+body:has(#gl-sidebar) {
+  box-sizing: border-box;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding: var(--gl-topbar-h) var(--gl-gap) var(--gl-gap) var(--gl-sb-w);
+  background: var(--gl-frame);
+  transition: padding-inline-start .2s ease;
+}
+.gl-sidebar-collapsed body:has(#gl-sidebar) { padding-inline-start: var(--gl-gap); }
+
+body:has(#gl-sidebar) > .full.height {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+  background: var(--color-body);
+  border: 1px solid var(--gl-panel-border);
+  border-radius: var(--border-radius-large);
+  box-shadow: var(--gl-panel-shadow);
+  --page-margin-x: 16px;
+}
+.full.height > .gl-breadcrumbs { flex-shrink: 0; }
+.gl-panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gl-border-strong) transparent;
+}
+.gl-panel-scroll > .page-content { flex: 1 0 auto; padding-bottom: 32px; }
+.gl-panel-scroll > .page-footer { flex-shrink: 0; }
+
+.page-content { padding-top: 8px; }
+.page-content .ui.ui.ui.container:not(.fluid) { --container-width: 100%; }
+
+/* sign-in, sign-up, password reset: a centred card without navigation (anonymous only) */
+body:has(#gl-sidebar):has(.page-content.user:is(.signin, .signup, .forgot, .reset)):not(:has(.gl-tb-user)) { padding-inline-start: var(--gl-gap); }
+body:has(#gl-sidebar):has(.page-content.user:is(.signin, .signup, .forgot, .reset)):not(:has(.gl-tb-user)) :is(#gl-sidebar, .gl-sb-backdrop, .gl-breadcrumbs, .gl-sb-open) { display: none; }
+
+/* 3. Top bar ----------------------------------------------------------- */
+#gl-topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 910;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 460px) 1fr;
+  align-items: center;
+  gap: 16px;
+  height: var(--gl-topbar-h);
+  padding: 0 8px 0 12px;
+  background: var(--gl-frame);
+  color: var(--gl-sb-text);
+}
+.gl-tb-start, .gl-tb-end { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.gl-tb-end { justify-content: flex-end; }
+.gl-tb-logo { display: flex; align-items: center; padding: 4px; border-radius: var(--border-radius); }
+.gl-tb-logo:hover { background: var(--gl-sb-hover); }
+
+.gl-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--border-radius);
+  background: none;
+  color: var(--gl-sb-text);
+  cursor: pointer;
+}
+.gl-icon-btn:hover, details[open] > .gl-icon-btn { background: var(--gl-sb-hover); }
+.gl-btn-filled { min-width: 24px; height: 24px; padding: 0 4px; background: var(--gl-btn-bg); }
+#gl-topbar details.dropdown > summary.gl-btn-filled { padding: 0 4px; }
+.gl-tb-avatar { padding: 0 !important; min-width: 32px; border-radius: 50% !important; }
+.gl-tb-avatar img { border-radius: 50%; }
+#gl-topbar details.dropdown > summary { padding: 0 6px; }
+#gl-topbar details.dropdown > .content { min-width: 220px; font-size: 14px; }
+.gl-user-header { flex-direction: column; text-transform: none !important; font-size: 14px !important; gap: 2px; }
+.gl-user-header span { color: var(--color-text-light-2); font-weight: 400; }
+
+.gl-tb-divider { width: 1px; height: 16px; margin: 0 6px; background: var(--gl-panel-border); }
+
+.gl-tb-counter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--border-radius);
+  color: var(--gl-sb-text);
+  font-size: 14px;
+}
+.gl-tb-counter:hover, .gl-tb-counter.active { background: var(--gl-sb-hover); color: var(--gl-sb-text); }
+.gl-tb-counter .notification_count { font-size: 14px; line-height: 1; }
+.gl-tb-counter .notification-icon-relative { position: relative; display: flex; }
+.gl-tb-counter .header-stopwatch-dot { position: absolute; top: -2px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--color-red); }
+
+.gl-tb-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--gl-search-border);
+  border-radius: 12px;
+  background: var(--gl-search-bg);
+  color: var(--gl-sb-muted);
+}
+.gl-tb-search:focus-within { border-color: var(--gl-focus); box-shadow: 0 0 0 1px var(--gl-focus); }
+.gl-tb-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--gl-sb-text);
+  font: inherit;
+}
+.gl-tb-search input::placeholder { color: var(--gl-sb-muted); }
+.gl-tb-search input::-webkit-search-cancel-button { display: none; }
+.gl-tb-search kbd {
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1px solid var(--gl-search-border);
+  border-radius: 6px;
+  color: var(--gl-sb-muted);
+  font: 12px/16px var(--fonts-proportional);
+  text-align: center;
+}
+.gl-tb-search:focus-within kbd { display: none; }
+.gl-tb-btn.ui.button { min-height: 32px; margin: 0; }
+
+.gl-sb-open { display: none; }
+.gl-sidebar-collapsed .gl-sb-open { display: inline-flex; }
+
+/* 4. Sidebar ----------------------------------------------------------- */
+#gl-sidebar {
+  position: fixed;
+  top: var(--gl-topbar-h);
+  bottom: 0;
+  left: 0;
+  z-index: 900;
+  width: var(--gl-sb-w);
+  display: flex;
+  flex-direction: column;
+  background: var(--gl-frame);
+  color: var(--gl-sb-text);
+  font-size: 14px;
+  transition: transform .2s ease;
+}
+.gl-sidebar-collapsed #gl-sidebar { transform: translateX(-100%); }
+#gl-sidebar .svg { flex-shrink: 0; }
+
+.gl-sb-nav { flex: 1; overflow-y: auto; padding: 0 8px 12px; scrollbar-width: thin; }
+.gl-sb-context-label {
+  padding: 4px 4px 6px;
+  color: var(--gl-sb-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.gl-sb-nav > .gl-sb-context-label:not(:first-child) { margin-top: 12px; }
+
+.gl-sb-context, .gl-nav-top, .gl-section > summary, .gl-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  margin-bottom: 2px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--border-radius);
+  background: none;
+  color: var(--gl-sb-link);
+  font: inherit;
+  line-height: 1.5;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.gl-nav-top .svg, .gl-section > summary > .svg:first-child { color: var(--gl-sb-icon); }
+.gl-sb-context { margin-bottom: 6px; color: var(--gl-sb-text); font-weight: 600; }
+.gl-nav-item { padding-inline-start: 32px; justify-content: space-between; }
+.gl-nav-top > span:not(.gl-badge) { flex: 1; }
+.gl-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.gl-sb-context:hover, .gl-nav-top:hover, .gl-section > summary:hover, .gl-nav-item:hover {
+  background: var(--gl-sb-hover);
+  color: var(--gl-sb-text);
+}
+.gl-sb-context.active, .gl-nav-top.active, .gl-nav-item.active {
+  background: var(--gl-sb-active);
+  color: var(--gl-sb-text);
+  font-weight: 600;
+}
+.gl-nav-top.active .svg { color: var(--gl-sb-text); }
+.gl-sb-context.active::before, .gl-nav-top.active::before, .gl-nav-item.active::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: -8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--gl-accent);
+}
+
+.gl-section { margin-bottom: 2px; }
+.gl-section > summary { list-style: none; user-select: none; }
+.gl-section > summary::-webkit-details-marker { display: none; }
+.gl-section > summary > span { flex: 1; }
+.gl-section > summary .gl-chevron { color: var(--gl-sb-icon); transition: transform .15s ease; }
+.gl-section[open] > summary .gl-chevron { transform: rotate(90deg); }
+.gl-section[open] { padding-bottom: 6px; }
+.gl-pinned { margin-bottom: 10px; }
+
+.gl-badge {
+  flex-shrink: 0;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: var(--gl-sb-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: end;
+}
+.gl-nav-item.active .gl-badge, .gl-nav-top.active .gl-badge { color: var(--gl-sb-text); }
+
+.gl-sb-foot { padding: 8px; }
+.gl-sb-backdrop { display: none; }
+
+/* 5. Breadcrumbs ------------------------------------------------------- */
+.gl-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--page-margin-x);
+  overflow: hidden;
+  color: var(--gl-text-subtle);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.gl-breadcrumbs a { display: inline-flex; align-items: center; gap: 6px; color: var(--gl-text-subtle); }
+.gl-breadcrumbs a:hover { color: var(--color-text); text-decoration: underline; }
+.gl-breadcrumbs a > span { overflow: hidden; text-overflow: ellipsis; }
+.gl-breadcrumbs [aria-current="page"] { color: var(--color-text); font-weight: 600; }
+.gl-breadcrumbs .gl-sep { color: var(--gl-text-subtle); }
+
+/* 6. Controls ---------------------------------------------------------- */
+.ui.button, .ui.buttons .button, button.ui.button {
+  min-height: 32px;
+  padding: 8px 12px;
+  border-radius: var(--border-radius);
+  font-weight: 400;
+  line-height: 16px;
+}
+.ui.small.button, .ui.compact.button { min-height: 24px; padding: 4px 8px; }
+/* "…" commit-body toggle next to SHAs: as tall as the SHA chip, not a 32px button */
+.ui.button.ellipsis-button {
+  min-height: 0; height: 20px; padding: 0 5px 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  line-height: 6px; border-radius: 4px; vertical-align: middle;
+}
+.ui.mini.button, .ui.tiny.button { min-height: 0; padding: 4px 6px; }
+
+/* commit graph: rows are a fixed 24px (the SVG lanes depend on it) – keep ref chips inside */
+#git-graph-container #rev-list .commit-refs .ui.button {
+  min-height: 0;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 20px;
+}
+#git-graph-container #rev-list .commit-refs .ui.button .svg { vertical-align: -3px; }
+#git-graph-container #rev-list .sha.label { height: 20px; }
+#git-graph-container #rev-list li { gap: 6px; }
+#git-graph-container #rev-list li:hover { background: var(--gl-row-hover); }
+#git-graph-container #git-graph-content { min-height: 0; }
+#git-graph-container { padding: 16px !important; }
+#git-graph-heading h2 { font-size: 24px; }
+.ui.button:not(.primary):not(.red):not(.green):not(.link):not(.labeled):not(.icon.mini):not(.gl-tertiary),
+.ui.basic.button:not(.primary):not(.red) {
+  background: var(--gl-btn-bg) !important;
+  color: var(--color-text) !important;
+  box-shadow: none !important;
+}
+.ui.button:not(.primary):not(.red):not(.green):not(.link):not(.gl-tertiary):hover,
+.ui.basic.button:not(.primary):not(.red):hover {
+  background: var(--gl-btn-hover) !important;
+}
+.ui.buttons .button.active, .ui.basic.buttons .button.active, .ui.button.active:not(.primary) {
+  background: var(--gl-btn-hover) !important;
+  font-weight: 600;
+}
+.ui.primary.button, .ui.primary.buttons .button, .ui.green.button {
+  background: var(--gl-confirm-bg) !important;
+  color: var(--gl-confirm-text) !important;
+  box-shadow: none !important;
+  font-weight: 500;
+}
+.ui.primary.button:hover, .ui.primary.buttons .button:hover, .ui.green.button:hover {
+  background: var(--gl-confirm-hover) !important;
+}
+/* PR merge widget: [Merge|▾] split button – confirm colour, joined like a GitLab split button.
+   The generic grey-button rule above outranks ".ui.primary.buttons .button", hence the id. */
+#pull-request-merge-form .merge-button.ui.buttons { gap: 0; }
+#pull-request-merge-form .merge-button.ui.buttons > .button {
+  background: var(--gl-confirm-bg) !important;
+  color: var(--gl-confirm-text) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  min-height: 32px; height: 32px;
+  font-weight: 400;
+}
+#pull-request-merge-form .merge-button.ui.buttons > .button:hover { background: var(--gl-confirm-hover) !important; }
+#pull-request-merge-form .merge-button.ui.buttons > .button:first-child { border-radius: var(--border-radius) 0 0 var(--border-radius) !important; padding: 8px 12px; gap: 6px; }
+#pull-request-merge-form .merge-button.ui.buttons > .button:last-child:not(:first-child) {
+  border-radius: 0 var(--border-radius) var(--border-radius) 0 !important;
+  padding: 0 8px; width: 32px; justify-content: center;
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--gl-confirm-text) 25%, transparent) !important;
+}
+#pull-request-merge-form .merge-button.ui.buttons > .button:only-child { border-radius: var(--border-radius) !important; }
+#pull-request-merge-form .merge-button .dropdown.icon.button > .menu { margin-top: 4px; }
+/* expanded form: [Merge] [Abbrechen] ☐ Branch löschen in one row */
+#pull-request-merge-form form .button { margin: 0 8px 0 0 !important; vertical-align: middle; }
+#pull-request-merge-form form .ui.checkbox { margin-left: 8px !important; vertical-align: middle; }
+
+/* Forgejo's newer button component (class="primary button", no .ui) */
+.button.primary:not(.ui) {
+  --button-background: var(--gl-confirm-bg);
+  --button-background-hover: var(--gl-confirm-hover);
+  --button-border-color: transparent;
+  --button-color: var(--gl-confirm-text);
+}
+.button.secondary:not(.ui) {
+  --button-background: var(--gl-btn-bg);
+  --button-background-hover: var(--gl-btn-hover);
+  --button-border-color: transparent;
+  --button-color: var(--color-text);
+}
+.button:not(.ui) { font-weight: 500; }
+.ui.red.button:not(.basic) { background: var(--gl-danger) !important; color: #fff !important; box-shadow: none !important; }
+.ui.red.button:not(.basic):hover { background: var(--gl-danger-hover) !important; }
+.ui.basic.red.button { color: var(--gl-danger) !important; background: var(--gl-btn-bg) !important; box-shadow: none !important; }
+
+/* split buttons (watch 3 / star 0 / fork 0) */
+.ui.labeled.button > .button { border-radius: var(--border-radius) 0 0 var(--border-radius) !important; }
+.ui.labeled.button > .label {
+  border: 0 !important;
+  border-inline-start: 1px solid var(--gl-panel-border) !important;
+  border-radius: 0 var(--border-radius) var(--border-radius) 0 !important;
+  background: var(--gl-btn-bg) !important;
+  color: var(--color-text) !important;
+}
+
+.ui.input input, .ui.form input:not([type]), .ui.form input[type="text"], .ui.form input[type="email"],
+.ui.form input[type="password"], .ui.form input[type="search"], .ui.form input[type="url"], .ui.form input[type="number"],
+.ui.form textarea, .ui.selection.dropdown, textarea, input.input {
+  border-radius: var(--border-radius) !important;
+  border-color: var(--color-input-border);
+}
+.ui.action.input > input { border-radius: var(--border-radius) 0 0 var(--border-radius) !important; }
+.ui.action.input > .button:last-child, .ui.action.input > .buttons:last-child > .button { border-radius: 0 var(--border-radius) var(--border-radius) 0 !important; }
+.ui.input input:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.selection.dropdown:focus, .ui.selection.active.dropdown {
+  border-color: var(--gl-focus) !important;
+  box-shadow: 0 0 0 1px var(--gl-focus) !important;
+}
+:focus-visible { outline: 2px solid var(--gl-focus); outline-offset: 1px; }
+
+/* badges / labels: pill-shaped */
+.ui.label:not(.ui.labels .label):not(.basic):not(.scope-parent *) { border-radius: 999px; font-weight: 400; }
+.ui.small.label, .ui.mini.label { font-size: 12px; }
+
+/* tabs: flat with an underline in the text colour */
+.ui.secondary.pointing.menu, .ui.tabular.menu { border-bottom: 1px solid var(--gl-border) !important; }
+.ui.secondary.pointing.menu .item, .ui.tabular.menu .item {
+  border-radius: 0 !important;
+  color: var(--gl-text-subtle) !important;
+  font-weight: 400;
+}
+.ui.secondary.pointing.menu .active.item, .ui.tabular.menu .active.item {
+  border-color: transparent !important;
+  box-shadow: inset 0 -2px 0 0 var(--color-text) !important;
+  color: var(--color-text) !important;
+  font-weight: 600 !important;
+  background: none !important;
+}
+.ui.secondary.pointing.menu .item:hover:not(.active) { box-shadow: inset 0 -2px 0 0 var(--gl-border-strong) !important; background: none !important; }
+
+/* vertical menus (settings, admin): like sidebar items */
+.ui.vertical.menu { border-radius: var(--border-radius-large) !important; box-shadow: none; border-color: var(--gl-border); }
+.ui.vertical.menu .active.item { background: var(--gl-sb-active) !important; font-weight: 600; }
+
+/* dropdown menus */
+details.dropdown > .content, .ui.dropdown .menu, .tippy-box {
+  border-radius: var(--border-radius-large) !important;
+  border-color: var(--gl-border) !important;
+  box-shadow: var(--gl-shadow-md) !important;
+}
+
+/* 7. Boxes, lists, tables ---------------------------------------------- */
+.ui.segment, .ui.segments, .ui.attached.segment, .ui.table, .ui.attached.header, .ui.card, .ui.cards > .card,
+.flex-list, #repo-files-table, .repository .diff-file-box {
+  border-color: var(--gl-border) !important;
+}
+.ui.segment:not(.attached), .ui.segments:not(.attached) { border-radius: var(--border-radius-large); box-shadow: none; }
+.ui.top.attached.header, .ui.attached.segment:first-child { border-radius: var(--border-radius-large) var(--border-radius-large) 0 0; }
+.ui.bottom.attached.segment { border-radius: 0 0 var(--border-radius-large) var(--border-radius-large); }
+.ui.attached.header { background: var(--gl-bg-subtle); font-weight: 600; }
+.ui.header { font-weight: 600; }
+h1, h2, h3, h4 { font-weight: 600; }
+.ui.table thead th { background: var(--gl-bg-strong) !important; font-weight: 600; }
+
+#repo-files-table { border-radius: var(--border-radius-large); overflow: hidden; background: var(--gl-bg-subtle); }
+
+/* Cards: 12px outside, 11px (radius minus border) on the first/last child that has a background –
+ * otherwise the child's square-ish corner paints over the card's rounded border. */
+:root { --gl-inner-radius: calc(var(--border-radius-large) - 1px); }
+.ui.vertical.menu > .item:first-child { border-radius: var(--gl-inner-radius) var(--gl-inner-radius) 0 0 !important; }
+.ui.vertical.menu > .item:last-child { border-radius: 0 0 var(--gl-inner-radius) var(--gl-inner-radius) !important; }
+.ui.vertical.menu > .item:only-child { border-radius: var(--gl-inner-radius) !important; }
+
+/* commit list: attached below the search bar on /commits, stand-alone (fully rounded) on /commits/<ref>/<file> */
+.commit-table.ui.attached.segment { border-radius: 0 0 var(--border-radius-large) var(--border-radius-large) !important; }
+.commit-table.ui.attached.segment:not(.ui.attached + .commit-table) { border-radius: var(--border-radius-large) !important; }
+.commit-table.ui.attached.segment > table, .commit-table.ui.attached.segment > table th { border-radius: 0 !important; }
+.commit-table.ui.attached.segment:not(.ui.attached + .commit-table) > table > thead > tr:first-child > th:first-child { border-top-left-radius: var(--gl-inner-radius) !important; }
+.commit-table.ui.attached.segment:not(.ui.attached + .commit-table) > table > thead > tr:first-child > th:last-child { border-top-right-radius: var(--gl-inner-radius) !important; }
+.commit-table.ui.attached.segment > table > tbody > tr:last-child > td:first-child { border-bottom-left-radius: var(--gl-inner-radius); }
+.commit-table.ui.attached.segment > table > tbody > tr:last-child > td:last-child { border-bottom-right-radius: var(--gl-inner-radius); }
+
+.comment-container,
+.diff-file-box { border-radius: var(--border-radius-large) !important; }
+.comment-container > .ui.top.attached.header,
+.diff-file-box > .diff-file-header { border-radius: var(--gl-inner-radius) var(--gl-inner-radius) 0 0 !important; }
+.comment-container > .ui.attached.segment:last-child,
+.comment-container > .ui.attached.segment:last-of-type { border-radius: 0 0 var(--gl-inner-radius) var(--gl-inner-radius) !important; }
+.diff-file-box > .diff-file-body { border-radius: 0 0 var(--gl-inner-radius) var(--gl-inner-radius) !important; overflow: clip; }
+/* emoji reactions: GitLab-like pills inside a padded bar (Forgejo's full-height tabs ran into the card corner) */
+.repository .segment.reactions { gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 12px !important; }
+.repository .segment.reactions .ui.label {
+  height: 28px; max-height: none; padding: 0 10px !important;
+  border: 1px solid var(--gl-border) !important; border-radius: 999px !important;
+  background: var(--gl-bg-subtle); color: var(--color-text);
+}
+.repository .segment.reactions .ui.label.basic.primary {
+  border-color: var(--gl-link) !important; background: var(--color-reaction-active-bg) !important; color: var(--gl-link) !important;
+}
+.repository .segment.reactions .reaction-count { margin-inline-start: 6px; }
+.repository .segment.reactions .select-reaction a { padding: 0 6px; }
+#repo-files-table .repo-file-item:hover, .ui.table tbody tr:hover { background: var(--gl-row-hover); }
+#repo-files-table .repo-file-cell { padding-block: 9px; }
+#repo-files-table .repo-file-line.repo-file-last-commit { background: var(--gl-bg-strong); }
+
+.flex-list > .flex-item { padding-block: 12px; }
+.flex-item .flex-item-title { font-weight: 600; }
+.flex-item .flex-item-title a { color: var(--color-text); }
+.flex-item .flex-item-title a:hover { color: var(--gl-link-hover); }
+
+.markup { font-size: 15px; line-height: 1.6; }
+.markup code { border-radius: 4px; }
+.markup pre { border-radius: var(--border-radius); }
+
+/* 8. Project & group headers ------------------------------------------- */
+.repository .secondary-nav, .gl-project-head { border: 0 !important; background: none !important; }
+.gl-project-head:not(:has(.repo-header, .gl-alert, .fork-flag)) { display: none; }
+.gl-project-head .repo-header { display: block; padding-block: 8px 16px; }
+.gl-project-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.gl-project-title > .gl-avatar { border-radius: 50%; }
+.gl-project-title h1 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-dark);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gl-project-title .ui.label { margin: 0; }
+.gl-visibility { display: inline-flex; color: var(--gl-text-subtle); }
+
+/* watch / star / fork: right side of the breadcrumb row, like on a project home */
+.gl-project-head .repo-buttons {
+  position: absolute;
+  top: 8px; /* containing block is .full.height, so the buttons stay in the breadcrumb row */
+  right: var(--page-margin-x);
+  gap: 8px;
+}
+.gl-project-head .repo-buttons .ui.button, .gl-project-head .repo-buttons .ui.labeled.button > .label {
+  min-height: 24px !important;
+  padding: 4px 8px !important;
+  font-size: 13px;
+}
+.gl-project-head .fork-flag { margin: -8px 0 12px 52px; color: var(--gl-text-subtle); font-size: 13px; }
+.gl-alert {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 8px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--border-radius);
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+}
+.gl-alert > span { flex: 1; display: flex; align-items: center; gap: 8px; }
+
+/* commits / branches / tags / size: a plain stats line */
+.repository .repository-summary { border: 0 !important; box-shadow: none !important; background: none !important; margin-bottom: 8px !important; }
+.repository .repository-summary .repository-menu { padding: 0 !important; border: 0 !important; background: none !important; display: flex !important; flex-wrap: wrap; gap: 4px 20px; justify-content: flex-start !important; }
+.repository .repository-summary .repository-menu .item { flex: 0 0 auto !important; padding: 4px 0 !important; color: var(--gl-text-subtle) !important; }
+.repository .repository-summary .repository-menu .item b { color: var(--color-text); }
+.repository .repository-summary .repository-menu .item:hover { background: none !important; color: var(--gl-link-hover) !important; }
+.repository .repository-summary .repository-menu .item.active { box-shadow: none !important; }
+.repository .repository-summary #language-stats { border-radius: 4px; overflow: hidden; }
+
+/* group (organization) header */
+.page-content.organization #org-info .org-title h1 { font-size: 30px; font-weight: 600; }
+.page-content.organization .org-avatar { width: 48px !important; height: 48px !important; border-radius: 50% !important; }
+.page-content.organization > .ui.container:first-child { padding-bottom: 16px; }
+
+/* 9. Avatars ----------------------------------------------------------- */
+img.ui.avatar:not(.org-avatar) { border-radius: 50%; }
+.gl-avatar { flex-shrink: 0; border-radius: 6px; object-fit: cover; }
+.gl-avatar-identicon {
+  --gl-avatar-size: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--gl-avatar-size);
+  height: var(--gl-avatar-size);
+  background: var(--gl-ident-1-bg);
+  color: var(--gl-ident-1-fg);
+  font-size: calc(var(--gl-avatar-size) * .5);
+  font-weight: 600;
+  line-height: 1;
+}
+.gl-avatar-identicon:is([data-id$="1"], [data-id$="8"]) { background: var(--gl-ident-2-bg); color: var(--gl-ident-2-fg); }
+.gl-avatar-identicon:is([data-id$="2"], [data-id$="9"]) { background: var(--gl-ident-3-bg); color: var(--gl-ident-3-fg); }
+.gl-avatar-identicon[data-id$="3"] { background: var(--gl-ident-4-bg); color: var(--gl-ident-4-fg); }
+.gl-avatar-identicon[data-id$="4"] { background: var(--gl-ident-5-bg); color: var(--gl-ident-5-fg); }
+.gl-avatar-identicon[data-id$="5"] { background: var(--gl-ident-6-bg); color: var(--gl-ident-6-fg); }
+.gl-avatar-identicon:is([data-id$="6"], [data-id$="0"]) { background: var(--gl-ident-7-bg); color: var(--gl-ident-7-fg); }
+.gl-breadcrumbs .gl-avatar { border-radius: 4px; }
+.gl-breadcrumbs .gl-avatar-identicon { font-size: 10px; }
+.gl-sb-context .gl-avatar { border-radius: 50%; }
+
+/* 10. Auth pages, footer, mobile --------------------------------------- */
+.page-content.user:is(.signin, .signup, .forgot, .reset) { padding-top: 48px; }
+.page-content.user:is(.signin, .signup) .ui.container { max-width: 460px !important; }
+
+.page-footer {
+  padding: 8px var(--page-margin-x) !important;
+  border: 0 !important;
+  border-top: 1px solid var(--gl-border-subtle, var(--gl-border)) !important;
+  background: none !important;
+  color: var(--gl-sb-muted);
+  font-size: 12px;
+}
+
+/* 7b. Project home (repo/home.tmpl) – measured on GitLab 18:
+ * title → 24px → toolbar (32px buttons) → 16px → last-commit card → 16px → file table; aside 290px, 40px gap */
+.gl-repo-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 40px; align-items: start; }
+.gl-repo-layout.has-aside { grid-template-columns: minmax(0, 1fr) 290px; }
+.gl-repo-main { min-width: 0; }
+
+.gl-tree-toolbar.repo-button-row { margin: 0 0 16px; gap: 8px 12px; }
+.gl-tree-start, .gl-tree-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.gl-tree-end { margin-inline-start: auto; }
+.gl-tree-path { font-weight: 600; }
+.gl-tree-toolbar .repo-path { font-weight: 600; }
+.repo-button-row.gl-tree-toolbar .button { height: 32px; padding: 0 12px !important; }
+.repo-button-row.gl-tree-toolbar .icon.button { padding: 0 8px !important; }
+
+/* <details> dropdowns whose summary is a regular button */
+details.dropdown > summary.ui.button { display: inline-flex; gap: 4px; margin: 0; list-style: none; }
+details.dropdown > summary.ui.button::-webkit-details-marker { display: none; }
+details.dropdown > summary.ui.button:not(.primary):hover { background: var(--gl-btn-hover); }
+details.dropdown > summary.ui.primary.button:hover { background: var(--gl-confirm-hover); }
+details.dropdown[open] > summary.ui.button:not(.primary) { background: var(--gl-btn-hover); }
+details.dropdown > summary.ui.button .gl-caret { margin-inline-end: -4px; }
+summary.gl-split-summary { padding: 0 8px !important; }
+.gl-dropdown > .content { padding: 4px; font-size: 14px; }
+.gl-dropdown > .content > :is(span, ul, section, div) { direction: ltr; }
+.gl-dropdown > .content > ul > li > a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--color-text); }
+.gl-dropdown > .content .gl-dd-heading { padding: 8px 8px 4px; color: var(--color-text); font-size: 12px; font-weight: 600; }
+.gl-dropdown > .content .gl-dd-heading:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--gl-border); }
+
+/* Code dropdown */
+.gl-code-dropdown > .content { width: 340px; padding: 0; }
+.gl-code-dropdown section { padding: 12px 12px; }
+.gl-code-dropdown section + section { border-top: 1px solid var(--gl-border); }
+.gl-code-dropdown h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.gl-copy-field { display: flex; }
+.gl-copy-field input {
+  flex: 1; min-width: 0; height: 32px; padding: 0 10px;
+  border: 1px solid var(--gl-border) !important; border-inline-end: 0 !important;
+  border-radius: var(--border-radius) 0 0 var(--border-radius) !important;
+  background: var(--color-input-background) !important; color: var(--color-text);
+  font-family: var(--fonts-monospace); font-size: 13px;
+}
+.gl-copy-field .button { height: 32px; margin: 0 !important; border-radius: 0 var(--border-radius) var(--border-radius) 0 !important; }
+.gl-open-with { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+.gl-open-with > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.gl-btn-group { display: inline-flex; }
+.gl-btn-group > .button { margin: 0 !important; border-radius: 0 !important; }
+.gl-btn-group > .button + .button { box-shadow: inset 1px 0 0 var(--gl-border) !important; }
+.gl-btn-group > .button:first-child { border-radius: var(--border-radius) 0 0 var(--border-radius) !important; }
+.gl-btn-group > .button:last-child { border-radius: 0 var(--border-radius) var(--border-radius) 0 !important; }
+.gl-btn-group > .button:only-child { border-radius: var(--border-radius) !important; }
+.gl-btn-group-fill { display: flex; }
+.gl-btn-group-fill > .button { flex: 1; justify-content: center; }
+
+/* last-commit card */
+.gl-last-commit {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 16px; padding: 9px 16px;
+  border: 1px solid var(--gl-border); border-radius: var(--border-radius);
+  background: var(--gl-bg-subtle);
+}
+.gl-lc-avatar img { display: block; width: 32px; height: 32px; border-radius: 50%; }
+.gl-lc-text { flex: 1; min-width: 0; }
+.gl-lc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; line-height: 20px; }
+.gl-lc-title .message-wrapper { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.gl-lc-title .message-wrapper a { color: var(--color-text); }
+.gl-lc-title .commit-body { flex-basis: 100%; margin: 4px 0 0; font-weight: 400; white-space: pre-wrap; }
+.gl-lc-meta { color: var(--gl-text-subtle); font-size: 12px; line-height: 16px; }
+.gl-lc-meta .author-wrapper { color: var(--color-text); font-weight: 600; }
+.gl-lc-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.gl-lc-actions .gl-sha { font-family: var(--fonts-monospace); font-size: 13px; }
+.gl-lc-actions .button { height: 32px; }
+
+/* file table: GitLab-like header row */
+#repo-files-table { border-radius: var(--border-radius) !important; background: var(--color-body); }
+#repo-files-table thead th {
+  padding: 10px 16px !important;
+  border-bottom: 1px solid var(--gl-border) !important;
+  background: var(--gl-bg-strong) !important;
+  color: var(--color-text); font-weight: 600; text-align: start;
+}
+#repo-files-table thead th.right { text-align: end; }
+#repo-files-table tbody td { padding: 9px 16px !important; line-height: 20px; }
+#repo-files-table tbody td :is(.truncate, a) { padding-block: 0 !important; line-height: 20px; }
+#repo-files-table tbody td.message, #repo-files-table tbody td.message a { color: var(--gl-text-subtle); }
+#repo-files-table tbody td.age { color: var(--gl-text-subtle); }
+
+/* project information aside */
+.gl-repo-aside { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; font-size: 14px; }
+.gl-repo-aside h2 { margin: 0; font-size: 14px; font-weight: 600; line-height: 24px; color: var(--color-text-dark); }
+.gl-aside-desc { margin: 0; color: var(--color-text); overflow-wrap: anywhere; }
+.gl-aside-desc .svg { vertical-align: -3px; }
+.gl-lang-stats { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--gl-border); }
+.gl-aside-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0 0 12px; list-style: none; border-bottom: 1px solid var(--gl-border); }
+.gl-aside-list > li > :is(a, span) { display: flex; align-items: center; gap: 8px; min-height: 28px; color: var(--color-text); }
+.gl-aside-list > li > a:hover { color: var(--gl-link); text-decoration: none; }
+.gl-aside-list .svg { color: var(--gl-text-subtle); }
+.gl-aside-section { display: flex; flex-wrap: wrap; gap: 6px; }
+.gl-aside-section:empty { display: none; }
+.gl-repo-aside #manage_topic { display: inline-flex; align-items: center; gap: 4px; color: var(--gl-link); font-size: 14px; }
+.gl-aside-label { flex-basis: 100%; font-weight: 600; }
+
+/* breadcrumb → h1 12px, h1 → toolbar 24px (GitLab). The breadcrumb row is 40px with the crumbs centred,
+ * so its last 8px count towards the 12px. */
+.page-content.repository:has(> .gl-project-head.is-overview) { padding-top: 0; }
+.gl-project-head.is-overview { margin: 0 !important; padding: 0 !important; }
+.gl-project-head.is-overview .repo-header { margin: 0; padding: 3px 0 23px; }
+
+/* 7c. Rendered markup (Markdown + AsciiDoc) – GitLab's .md look:
+ * 14/21px text, h1 24px / h2 21px without rules, plain TOC, tables with transparent head and full grid,
+ * inline code 90% on a tinted pill, 16px block spacing, content padding 16px 24px. */
+.file-view.markup, .gl-adoc { padding: 16px 24px !important; }
+.markup.markup { font-size: 14px; line-height: 21px; }
+.markup.markup > :first-child, .markup.markup .sect1 > :first-child { margin-top: 0; }
+.markup.markup :is(h1, h2, h3, h4, h5, h6) { margin: 0 0 16px; padding: 0; border: 0; font-weight: 600; color: var(--color-text-dark); }
+.markup.markup h1 { font-size: 24px; line-height: 30px; }
+.markup.markup h2 { font-size: 21px; line-height: 26px; }
+.markup.markup h3 { font-size: 17.5px; line-height: 24px; }
+.markup.markup :is(h4, h5, h6) { font-size: 14px; line-height: 21px; }
+.markup.markup :is(p, ul, ol, dl, pre, blockquote, table, details) { margin: 0 0 16px; }
+.markup.markup li > :is(p, ul, ol) { margin-bottom: 0; }
+.markup.markup code {
+  padding: 2px 4px; border-radius: 4px; background: var(--gl-code-bg); font-size: 90%;
+}
+.markup.markup pre { padding: 12px 16px; border: 1px solid var(--gl-border); border-radius: var(--border-radius); background: var(--gl-bg-subtle); }
+.markup.markup pre code { padding: 0; border-radius: 0; background: none; font-size: 13px; line-height: 20px; }
+.markup.markup table {
+  display: table; width: 100%; border-collapse: separate; border-spacing: 0;
+  border: 1px solid var(--gl-border); border-radius: var(--border-radius); overflow: hidden;
+}
+.markup.markup table :is(th, td) { padding: 10px 16px; border: 0; border-inline-start: 1px solid var(--gl-border); line-height: 20px; vertical-align: top; text-align: start; }
+.markup.markup table :is(th, td):first-child { border-inline-start: 0; }
+.markup.markup table th { background: transparent !important; font-weight: 700; }
+.markup.markup table tr:not(:first-child) > td, .markup.markup table thead + tbody tr > td { border-top: 1px solid var(--gl-border); }
+.markup.markup table tr { background: transparent !important; }
+.markup.markup table :is(th, td) > p:last-child { margin-bottom: 0; }
+
+/* file header (repo/view_file.tmpl): GitLab blob header – 48px, name + size left, button groups right */
+.gl-file-header.ui.top.attached.header {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  min-height: 48px; padding: 8px 12px !important;
+  background: var(--gl-bg-subtle); font-size: 14px; font-weight: 400;
+  overflow: visible !important; /* Forgejo: overflow-x auto – would clip the ⋮ dropdown */
+  position: relative; z-index: 2;
+}
+.gl-file-header .file-header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gl-file-header .file-header-left .svg { color: var(--gl-text-subtle); }
+.gl-file-header .gl-file-name { font-weight: 600; overflow-wrap: anywhere; }
+.gl-file-header .gl-file-size { color: var(--gl-text-subtle); font-size: 12px; }
+.gl-file-header .file-header-right { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.gl-file-header .file-header-right .button { height: 32px; margin: 0 !important; font-weight: 400; }
+.gl-file-header .file-header-right .icon.button { width: 32px; padding: 0 !important; justify-content: center; }
+.gl-btn-group > .button.active { background: var(--gl-btn-hover) !important; font-weight: 600; }
+.gl-dropdown > .content > ul > li > a.gl-dd-danger { color: var(--color-red); }
+.gl-file-header + .ui.bottom.attached.segment { border-color: var(--gl-border) !important; }
+
+/* AsciiDoc specifics (js/lab-adoc.js) */
+.gl-adoc table.tableblock colgroup col { width: auto !important; }  /* GitLab ignores the equal default widths */
+.file-view.gl-adoc-pending { opacity: .5; }
+.gl-adoc .details { margin: -8px 0 16px; color: var(--gl-text-subtle); font-size: 13px; }
+.gl-adoc #toc { margin: 0 0 16px; }
+.gl-adoc #toctitle { font-weight: 600; }
+.gl-adoc #toc ul { margin: 0; padding-inline-start: 20px; list-style: disc; }
+.gl-adoc #toc > ul { margin-bottom: 0; }
+.gl-adoc .listingblock > .title, .gl-adoc .imageblock > .title, .gl-adoc .exampleblock > .title, .gl-adoc table > caption {
+  margin-bottom: 4px; color: var(--gl-text-subtle); font-size: 13px; font-style: italic; text-align: start;
+}
+.gl-adoc .admonitionblock { margin-bottom: 16px; border: 1px solid var(--gl-border); border-inline-start: 4px solid var(--gl-adm, var(--gl-link)); border-radius: var(--border-radius); background: var(--gl-bg-subtle); }
+.markup.markup .admonitionblock > table { width: 100%; margin: 0; border: 0; border-radius: 0; }
+.markup.markup .admonitionblock > table td { padding: 10px 14px; border: 0 !important; }
+.gl-adoc .admonitionblock td.icon { width: 1%; padding-inline-end: 0 !important; white-space: nowrap; font-weight: 600; color: var(--gl-adm, var(--gl-link)); }
+.gl-adoc .admonitionblock.tip { --gl-adm: var(--color-green); }
+.gl-adoc .admonitionblock.warning, .gl-adoc .admonitionblock.caution { --gl-adm: var(--color-orange); }
+.gl-adoc .admonitionblock.important { --gl-adm: var(--color-red); }
+.gl-adoc .sidebarblock, .gl-adoc .exampleblock > .content { margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--gl-border); border-radius: var(--border-radius); }
+.gl-adoc .quoteblock { padding-inline-start: 16px; border-inline-start: 4px solid var(--gl-border); color: var(--gl-text-subtle); }
+.markup.markup .colist table, .markup.markup .colist td { width: auto; border: 0 !important; padding: 2px 8px; }
+.gl-adoc .conum[data-value] { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-text); color: var(--color-body); font-size: 11px; font-weight: 600; font-style: normal; }
+.gl-adoc .conum[data-value]::after { content: attr(data-value); }
+.gl-adoc .conum[data-value] + b { display: none; }
+
+/* syntax highlighting (highlight.js classes, colours from the theme's --gl-hl-* tokens) */
+.hljs-keyword, .hljs-selector-tag, .hljs-doctag, .hljs-template-tag { color: var(--gl-hl-keyword); }
+.hljs-string, .hljs-regexp, .hljs-addition, .hljs-template-variable { color: var(--gl-hl-string); }
+.hljs-number, .hljs-literal, .hljs-variable.constant_, .hljs-attr, .hljs-attribute, .hljs-selector-attr, .hljs-selector-pseudo, .hljs-symbol, .hljs-bullet { color: var(--gl-hl-number); }
+.hljs-title, .hljs-title.function_, .hljs-section { color: var(--gl-hl-title); }
+.hljs-title.class_, .hljs-type, .hljs-built_in, .hljs-params, .hljs-variable.language_ { color: var(--gl-hl-type); }
+.hljs-comment, .hljs-quote { color: var(--gl-hl-comment); font-style: italic; }
+.hljs-meta, .hljs-meta .hljs-keyword { color: var(--gl-hl-meta); }
+.hljs-name, .hljs-tag, .hljs-selector-id, .hljs-selector-class { color: var(--gl-hl-tag); }
+.hljs-deletion { color: var(--color-red); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong, .hljs-section { font-weight: 600; }
+
+/* language bar in "Project information": free-standing, fully rounded, list opens below */
+#language-stats.gl-lang-stats summary { cursor: pointer; list-style: none; }
+#language-stats.gl-lang-stats summary::-webkit-details-marker { display: none; }
+#language-stats.gl-lang-stats stats-bar,
+#language-stats.gl-lang-stats[open] stats-bar { height: 8px; gap: 2px; border-radius: 4px; overflow: hidden; background: none; }
+#language-stats.gl-lang-stats ul { flex-direction: column; justify-content: flex-start; gap: 2px; min-height: 0; margin-top: 8px; padding: 0; }
+#language-stats.gl-lang-stats ul li { justify-content: flex-start; gap: 8px; padding: 2px 0; font-size: 13px; }
+#language-stats.gl-lang-stats ul li span { font-weight: 400; }
+#language-stats.gl-lang-stats .color-icon { width: 8px; height: 8px; margin: 0; border-radius: 50%; }
+
+@media (max-width: 1023.98px) {
+  body:has(#gl-sidebar), .gl-sidebar-collapsed body:has(#gl-sidebar) { padding-inline-start: var(--gl-gap); }
+  #gl-sidebar, .gl-sidebar-collapsed #gl-sidebar { transform: translateX(-100%); }
+  .gl-sidebar-open #gl-sidebar { transform: none; box-shadow: var(--gl-shadow-lg); border-radius: 0 12px 0 0; }
+  .gl-sidebar-open .gl-sb-backdrop { display: block; position: fixed; inset: var(--gl-topbar-h) 0 0 0; z-index: 899; background: var(--gl-backdrop); }
+  .gl-sb-open { display: inline-flex; }
+  .gl-sb-foot [data-gl-sidebar-toggle] { display: none; }
+  .gl-project-head .repo-buttons { position: static; margin-top: 12px; }
+  .gl-repo-layout.has-aside { grid-template-columns: minmax(0, 1fr); }
+  .gl-repo-aside { margin-top: 24px; }
+}
+@media (max-width: 767.98px) {
+  #gl-topbar { grid-template-columns: auto 1fr auto; gap: 8px; }
+  .gl-tb-search kbd, .gl-tb-divider { display: none; }
+  .gl-tb-counter:not(:has(.notification_count)) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:has(#gl-sidebar), #gl-sidebar, .gl-section > summary .gl-chevron { transition: none; }
+}
+
+/* 7d. Branch list (repo/branch/list.tmpl + custom/lab_branch_row.tmpl) – GitLab branches page --------- */
+.gl-branches > .ui.container { padding-top: 0; }
+.gl-list-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 50px; border-bottom: 1px solid var(--gl-border);
+}
+.gl-list-tabs { display: flex; align-self: stretch; }
+.gl-list-tabs > a {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 16px;
+  color: var(--gl-text-subtle); font-size: 14px;
+}
+.gl-list-tabs > a.active { color: var(--color-text); font-weight: 600; box-shadow: inset 0 -2px 0 0 var(--color-text); }
+.gl-list-tabs > a:hover:not(.active) { box-shadow: inset 0 -2px 0 0 var(--gl-border-strong); text-decoration: none; }
+.gl-list-tabs .gl-count {
+  min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--gl-bg-strong);
+  color: var(--gl-text-subtle); font-size: 12px; font-weight: 400; line-height: 20px; text-align: center;
+}
+.gl-list-actions { display: flex; align-items: center; gap: 8px; }
+.gl-list-actions .button { height: 32px; margin: 0 !important; }
+/* tertiary buttons (GitLab "tertiary"): no fill until hovered/open */
+.ui.button.gl-tertiary { background: transparent !important; color: var(--color-text) !important; box-shadow: none !important; }
+.ui.button.gl-tertiary:hover, details[open] > .ui.button.gl-tertiary { background: var(--gl-btn-hover) !important; }
+
+.gl-filter-band {
+  padding: 16px; border: 1px solid var(--gl-border); border-top: 0;
+  background: var(--gl-bg-subtle);
+}
+.gl-filter-band .ui.input { width: 100%; }
+.gl-filter-band .ui.input > input { height: 32px; }
+
+/* "crud" card: tinted frame with the list on an inset white panel */
+.gl-crud {
+  margin-top: 16px; padding: 0 4px 4px;
+  border-radius: var(--border-radius-large); background: var(--gl-bg-strong);
+}
+.gl-crud-header { display: flex; align-items: center; min-height: 40px; padding: 0 4px 0 8px; }
+.gl-crud-header h2 { margin: 0; font-size: 14px; font-weight: 600; line-height: 16px; }
+.gl-crud-body { border-radius: 8px; background: var(--color-body); }
+.gl-crud-empty { padding: 16px; color: var(--gl-text-subtle); }
+
+.gl-branch-list { margin: 0; padding: 0; list-style: none; }
+.gl-branch-item {
+  display: flex; align-items: center; gap: 16px;
+  padding: 10px 8px 10px 12px; border-bottom: 1px solid var(--gl-border);
+}
+.gl-branch-item:last-child { border-bottom: 0; }
+.gl-branch-main { flex: 1; min-width: 0; }
+.gl-branch-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.gl-branch-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--color-text) !important; font-family: var(--fonts-monospace); font-size: 13.3px; font-weight: 600; line-height: 20px;
+}
+.gl-branch-item.is-deleted .gl-branch-name { color: var(--gl-text-subtle) !important; text-decoration: line-through; }
+.gl-branch-copy { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; color: var(--gl-text-subtle); }
+.gl-branch-copy:hover { background: var(--gl-btn-hover); color: var(--color-text); }
+.gl-branch-commit {
+  overflow: hidden; margin-top: 2px; padding: 0;
+  color: var(--gl-text-subtle); font-size: 12px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap;
+}
+.gl-branch-commit .commit-message, .gl-branch-commit .commit-message a { color: var(--gl-text-subtle); }
+.gl-branch-sha { font-family: var(--fonts-monospace); color: var(--color-primary) !important; }
+.gl-dot { margin: 0 2px; }
+
+/* behind | ahead */
+.gl-branch-divergence { flex: 0 0 160px; }
+.gl-divergence { display: grid; grid-template-columns: 1fr 1px 1fr; align-items: stretch; gap: 0; height: 24px; color: var(--color-text) !important; font-size: 12px; text-decoration: none !important; }
+.gl-div-side { position: relative; display: flex; align-items: flex-end; padding: 0 4px; }
+.gl-div-side.is-behind { justify-content: flex-end; }
+.gl-div-bar { position: absolute; top: 2px; height: 3px; border-radius: 2px; background: var(--gl-border-strong); }
+.gl-div-side.is-behind .gl-div-bar { right: 0; }
+.gl-div-side.is-ahead .gl-div-bar { left: 0; }
+.gl-div-count { line-height: 16px; }
+.gl-div-sep { background: var(--gl-border-strong); }
+
+.gl-branch-pr { flex: 0 0 auto; min-width: 64px; display: flex; justify-content: flex-end; }
+.gl-branch-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
+.gl-branch-actions .gl-kebab { width: 32px; height: 32px; padding: 0 !important; justify-content: center; }
+.gl-branch-actions .gl-split-summary { height: 32px; }
+
+/* status pills (GitLab badges) */
+.gl-pill {
+  display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: 999px;
+  background: var(--gl-bg-strong); color: var(--gl-text-subtle) !important;
+  font-family: var(--fonts-regular); font-size: 12px; font-weight: 400; line-height: 20px; white-space: nowrap; text-decoration: none !important;
+}
+.gl-pill.is-info    { background: color-mix(in srgb, var(--color-blue) 16%, transparent);   color: var(--color-blue) !important; }
+.gl-pill.is-success { background: color-mix(in srgb, var(--color-green) 16%, transparent);  color: var(--color-green) !important; }
+.gl-pill.is-danger  { background: color-mix(in srgb, var(--color-red) 14%, transparent);    color: var(--color-red) !important; }
+.gl-pill.is-warning { background: color-mix(in srgb, var(--color-orange) 16%, transparent); color: var(--color-orange) !important; }
+
+/* dropdown items that are buttons (modals, delete) look like the link items */
+.gl-dropdown > .content > ul > li > button {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px;
+  background: none; color: var(--color-text); font: inherit; font-size: 14px; text-align: start; cursor: pointer;
+}
+.gl-dropdown > .content > ul > li > :is(a, button):hover { background: var(--gl-btn-hover); text-decoration: none; }
+.gl-dropdown > .content > ul > li > button.gl-dd-danger { color: var(--color-red); }
+
+@media (max-width: 767.98px) {
+  .gl-branch-item { flex-wrap: wrap; }
+  .gl-branch-main { flex-basis: 100%; }
+  .gl-branch-divergence { flex-basis: 120px; }
+}

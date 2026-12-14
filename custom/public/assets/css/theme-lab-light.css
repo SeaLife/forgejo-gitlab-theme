@@ -1,0 +1,215 @@
+/* Forge Lab – Light. Neutral greys, blue actions, quiet borders. Layout: lab-base.css */
+@import url("./theme-forgejo-light.css");
+@import url("./lab-base.css");
+
+:root {
+  /* neutral grey scale (replaces Forgejo's zinc) */
+  --zinc-50: #fbfafd;
+  --zinc-100: #f5f5f7;
+  --zinc-150: #ececef;
+  --zinc-200: #dcdcde;
+  --zinc-250: #cdcdd1;
+  --zinc-300: #bfbfc3;
+  --zinc-350: #b1b0b5;
+  --zinc-400: #a4a3a8;
+  --zinc-450: #89888d;
+  --zinc-500: #737278;
+  --zinc-550: #6a696f;
+  --zinc-600: #626168;
+  --zinc-650: #59575e;
+  --zinc-700: #535158;
+  --zinc-750: #4a4950;
+  --zinc-800: #434248;
+  --zinc-850: #3a393f;
+  --zinc-900: #333238;
+
+  /* blue action colour */
+  --color-primary: #1f75cb;
+  --color-primary-contrast: #ffffff;
+  --color-primary-dark-1: #1068bf;
+  --color-primary-dark-2: #0b5cad;
+  --color-primary-dark-3: #064787;
+  --color-primary-dark-4: #033464;
+  --color-primary-light-1: #428fdc;
+  --color-primary-light-2: #63a6e9;
+  --color-primary-light-3: #9dc7f1;
+  --color-primary-light-4: #cbe2f9;
+  --color-primary-light-5: #e9f3fc;
+  --color-primary-light-6: #f2f8fd;
+  --color-primary-light-7: #f8fbfe;
+  --color-primary-alpha-10: #1f75cb19;
+  --color-primary-alpha-20: #1f75cb33;
+  --color-primary-alpha-30: #1f75cb4b;
+  --color-primary-alpha-40: #1f75cb66;
+  --color-primary-alpha-50: #1f75cb80;
+  --color-primary-alpha-60: #1f75cb99;
+  --color-primary-alpha-70: #1f75cbb3;
+  --color-primary-alpha-80: #1f75cbcc;
+  --color-primary-alpha-90: #1f75cbe1;
+  --color-primary-hover: var(--color-primary-dark-1);
+  --color-primary-active: var(--color-primary-dark-2);
+  --color-accent: var(--color-primary);
+  --color-small-accent: var(--color-primary-light-5);
+
+  --color-red: #dd2b0e;
+  --color-orange: #ab6100;
+  --color-yellow: #c17d10;
+  --color-green: #108548;
+  --color-teal: #0a7f8f;
+  --color-blue: #1f75cb;
+  --color-violet: #694cc0;
+  --color-purple: #7b58cf;
+  --color-pink: #c73a7a;
+  --color-grey: #626168;
+  --color-red-light: #ec5941;
+  --color-orange-light: #c17d10;
+  --color-green-light: #2da160;
+  --color-purple-light: #9475db;
+  --color-gold: #c17d10;
+
+  /* surfaces */
+  --color-body: #ffffff;
+  --color-box-header: #fbfafd;
+  --color-box-body: #ffffff;
+  --color-box-body-highlight: #f5f5f7;
+  --color-card: #ffffff;
+  --fancy-card-bg: #fbfafd;
+  --fancy-card-border: #dcdcde;
+  --color-menu: #ffffff;
+  --color-footer: #ffffff;
+  --color-nav-bg: #ffffff;
+  --color-nav-hover-bg: #ececef;
+  --color-secondary-nav-bg: #ffffff;
+  --color-header-wrapper: #ffffff;
+  --color-header-wrapper-transparent: #ffffff00;
+  --color-secondary-bg: #f5f5f7;
+  --color-code-bg: #ffffff;
+  --color-markup-code-block: #fbfafd;
+  --color-markup-code-inline: #ececef;
+  --color-button: #ffffff;
+  --color-hover: #ececef99;
+  --color-active: #ececef;
+  --color-timeline: #dcdcde;
+  --color-editor-line-highlight: #f5f5f7;
+  --color-project-board-bg: #f5f5f7;
+  --color-light-border: #dcdcde;
+
+  /* text */
+  --color-text-dark: #1f1e24;
+  --color-text: #333238;
+  --color-text-light: #434248;
+  --color-text-light-1: #535158;
+  --color-text-light-2: #626168;
+  --color-text-light-3: #737278;
+  --color-placeholder-text: #89888d;
+
+  /* inputs */
+  --color-input-text: #333238;
+  --color-input-background: #ffffff;
+  --color-input-border: #89888d;
+  --color-input-border-hover: #626168;
+
+  /* labels */
+  --color-label-text: #535158;
+  --color-label-bg: #ececef;
+  --color-label-hover-bg: #dcdcde;
+  --color-label-active-bg: #dcdcde;
+  --color-label-bg-alt: #dcdcde;
+
+  /* messages */
+  --color-error-border: #fdd4cd;
+  --color-error-bg: #fcf1ef;
+  --color-error-bg-active: #fdd4cd;
+  --color-error-bg-hover: #fcb5aa;
+  --color-error-text: #8d1300;
+  --color-success-border: #c3e6cd;
+  --color-success-bg: #ecf4ee;
+  --color-success-text: #0d532a;
+  --color-warning-border: #f5d9a8;
+  --color-warning-bg: #fdf1dd;
+  --color-warning-text: #703800;
+  --color-info-border: #cbe2f9;
+  --color-info-bg: #e9f3fc;
+  --color-info-text: #064787;
+
+  --color-red-badge: #dd2b0e;
+  --color-red-badge-bg: #fcf1ef;
+  --color-red-badge-hover-bg: #fdd4cd;
+  --color-green-badge: #108548;
+  --color-green-badge-bg: #ecf4ee;
+  --color-green-badge-hover-bg: #c3e6cd;
+  --color-yellow-badge: #ab6100;
+  --color-yellow-badge-bg: #fdf1dd;
+  --color-yellow-badge-hover-bg: #f5d9a8;
+  --color-orange-badge: #ab6100;
+  --color-orange-badge-bg: #fdf1dd;
+  --color-orange-badge-hover-bg: #f5d9a8;
+
+  /* diffs */
+  --color-diff-added-row-bg: #ecf4ee;
+  --color-diff-added-row-border: #c3e6cd;
+  --color-diff-added-word-bg: #c3e6cd;
+  --color-diff-removed-row-bg: #fcf1ef;
+  --color-diff-removed-row-border: #fdd4cd;
+  --color-diff-removed-word-bg: #fdd4cd;
+  --color-diff-moved-row-bg: #fdf1dd;
+  --color-diff-moved-row-border: #f5d9a8;
+  --color-diff-inactive: #fbfafd;
+
+  --color-reaction-bg: #ffffff;
+  --color-reaction-active-bg: var(--color-primary-light-5);
+  --color-reaction-hover-bg: var(--color-primary-light-4);
+  --color-tooltip-bg: #1f1e24f0;
+  --color-overlay-backdrop: #05050699;
+  --color-selection-bg: #cbe2f9;
+  --color-selection-fg: #1f1e24;
+  --color-shadow: #05050629;
+  --color-indicator-active: #1f75cb;
+
+  /* Forge Lab tokens */
+  --gl-code-bg: #ececef;
+  --gl-hl-keyword: #a12fa8; --gl-hl-string: #0f6d36; --gl-hl-number: #0b5cad; --gl-hl-title: #6b3fd1;
+  --gl-hl-type: #a3520a; --gl-hl-comment: #737278; --gl-hl-meta: #8a6c00; --gl-hl-tag: #1a7f37;
+  --gl-frame: #f0f0f2;
+  --gl-panel-border: #dcdcde;
+  --gl-panel-shadow: 0 0 2px #05050614, 0 1px 4px #0505060a;
+  --gl-text-subtle: #626168;
+  --gl-bg-subtle: #fbfafd;
+  --gl-bg-strong: #ececef;
+  --gl-link: #1068bf;
+  --gl-link-hover: #0b5cad;
+  --gl-focus: #1f75cb;
+  --gl-selection: #cbe2f9;
+  --gl-border: #dcdcde;
+  --gl-border-strong: #bfbfc3;
+  --gl-row-hover: #f5f5f7;
+  --gl-btn-bg: #a4a3a83d;
+  --gl-btn-hover: #a4a3a866;
+  --gl-confirm-bg: #333238;
+  --gl-confirm-text: #ffffff;
+  --gl-confirm-hover: #1f1e24;
+  --gl-danger: #dd2b0e;
+  --gl-danger-hover: #c91c00;
+  --gl-shadow-md: 0 4px 12px #05050614, 0 0 1px #05050629;
+  --gl-shadow-lg: 0 12px 32px #05050629;
+  --gl-backdrop: #05050640;
+  --gl-search-bg: #ffffff;
+  --gl-search-border: #dcdcde;
+
+  --gl-sb-text: #333238;
+  --gl-sb-link: #3a383f;
+  --gl-sb-icon: #626168;
+  --gl-sb-muted: #737278;
+  --gl-sb-hover: #5351581a;
+  --gl-sb-active: #53515829;
+  --gl-accent: #7b58cf;
+  --gl-ident-1-bg: #e1d8f9; --gl-ident-1-fg: #453894;
+  --gl-ident-2-bg: #cbe2f9; --gl-ident-2-fg: #064787;
+  --gl-ident-3-bg: #c3e6cd; --gl-ident-3-fg: #0d532a;
+  --gl-ident-4-bg: #f5d9a8; --gl-ident-4-fg: #703800;
+  --gl-ident-5-bg: #fdd4cd; --gl-ident-5-fg: #8d1300;
+  --gl-ident-6-bg: #d2ebef; --gl-ident-6-fg: #0b4f5a;
+  --gl-ident-7-bg: #dcdcde; --gl-ident-7-fg: #434248;
+
+  accent-color: var(--color-primary);
+}

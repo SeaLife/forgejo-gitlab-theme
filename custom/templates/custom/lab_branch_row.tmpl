@@ -1,0 +1,121 @@
+{{/*
+	Forge Lab: one row of the branch list, laid out like GitLab's branch item.
+	  name [copy] [default] [protected] [status]          behind|ahead   [PR pill]   [⤓ ▾] [⋮]
+	  sha · message · time
+	dict: root ($ of repo/branch/list), b (*git_service Branch), IsDefault (bool), de (bool)
+	The modals and delete/restore handlers are Forgejo's own (classes and data-* kept from Forgejo 17 list.tmpl).
+*/}}
+{{$r := .root}}{{$b := .b}}{{$de := .de}}{{$isDefault := .IsDefault}}
+{{$name := $b.DBBranch.Name}}
+{{$deleted := $b.DBBranch.IsDeleted}}
+{{$canWrite := and $r.IsWriter (not $r.Repository.IsArchived) (not $r.Repository.IsMirror)}}
+{{$compareLink := ""}}
+{{$ownerPrefix := ""}}{{if ne $r.Repository.Owner.Name $r.Owner.Name}}{{$ownerPrefix = print (PathEscape $r.Owner.Name) ":"}}{{end}}
+{{if $r.DefaultBranchBranch}}{{$compareLink = print $r.RepoLink "/compare/" (PathEscapeSegments $r.DefaultBranchBranch.DBBranch.Name) "..." $ownerPrefix (PathEscapeSegments $name)}}{{end}}
+<li class="gl-branch-item{{if $deleted}} is-deleted{{end}}">
+	<div class="gl-branch-main">
+		<div class="gl-branch-title">
+			{{if $deleted}}
+				<span class="gl-branch-name">{{$name}}</span>
+			{{else}}
+				<a class="gl-branch-name" href="{{$r.RepoLink}}/src/branch/{{PathEscapeSegments $name}}">{{$name}}</a>
+			{{end}}
+			<button class="btn interact-fg gl-branch-copy" data-clipboard-text="{{$name}}" data-tooltip-content="{{ctx.Locale.Tr "copy_branch"}}" aria-label="{{ctx.Locale.Tr "copy_branch"}}">{{svg "octicon-copy" 14}}</button>
+			{{if $isDefault}}<span class="gl-pill is-info">{{if $de}}Standard{{else}}default{{end}}</span>{{end}}
+			{{if $b.IsProtected}}<span class="gl-pill" data-tooltip-content="{{ctx.Locale.Tr "repo.settings.protected_branch"}}">{{if $de}}geschützt{{else}}protected{{end}}</span>{{end}}
+			{{if not $deleted}}{{template "repo/commit_statuses" dict "Status" (index $r.CommitStatus $b.DBBranch.CommitID) "Statuses" (index $r.CommitStatuses $b.DBBranch.CommitID)}}{{end}}
+		</div>
+		<div class="gl-branch-commit">
+			{{if $deleted}}
+				{{ctx.Locale.Tr "repo.branch.deleted_by" $b.DBBranch.DeletedBy.Name}} {{DateUtils.TimeSince $b.DBBranch.DeletedUnix}}
+			{{else}}
+				<a class="gl-branch-sha" href="{{$r.RepoLink}}/commit/{{PathEscape $b.DBBranch.CommitID}}">{{ShortSha $b.DBBranch.CommitID}}</a>
+				<span class="gl-dot">·</span>
+				<span class="commit-message">{{RenderCommitMessage $r.Context $b.DBBranch.CommitMessage ($r.Repository.ComposeMetas ctx)}}</span>
+				<span class="gl-dot">·</span>
+				{{DateUtils.TimeSince $b.DBBranch.CommitTime}}
+			{{end}}
+		</div>
+	</div>
+
+	{{/* behind | ahead of the default branch */}}
+	<div class="gl-branch-divergence">
+		{{if and (not $isDefault) (not $deleted) $r.DefaultBranchBranch}}
+			{{$total := Eval $b.CommitsBehind "+" $b.CommitsAhead "+" 0.0}}
+			<a class="gl-divergence" href="{{$compareLink}}" data-tooltip-content="{{if $de}}{{$b.CommitsBehind}} Commits hinter, {{$b.CommitsAhead}} Commits vor {{$r.DefaultBranchBranch.DBBranch.Name}}{{else}}{{$b.CommitsBehind}} commits behind, {{$b.CommitsAhead}} commits ahead of {{$r.DefaultBranchBranch.DBBranch.Name}}{{end}}">
+				<span class="gl-div-side is-behind"><span class="gl-div-bar" style="width: {{if $total}}{{Eval 100 "*" $b.CommitsBehind "/" $total}}{{else}}0{{end}}%"></span><span class="gl-div-count">{{$b.CommitsBehind}}</span></span>
+				<span class="gl-div-sep"></span>
+				<span class="gl-div-side is-ahead"><span class="gl-div-bar" style="width: {{if $total}}{{Eval 100 "*" $b.CommitsAhead "/" $total}}{{else}}0{{end}}%"></span><span class="gl-div-count">{{$b.CommitsAhead}}</span></span>
+			</a>
+		{{end}}
+	</div>
+
+	{{/* pull request state */}}
+	<div class="gl-branch-pr">
+		{{if and (not $isDefault) ($r.Permission.CanRead $r.UnitTypePullRequests)}}
+			{{with $b.LatestPullRequest}}
+				{{if not (and .HasMerged $b.MergeMovedOn)}}
+					{{$ref := print "#" .Issue.Index}}{{if not .IsSameRepo}}{{$ref = print .BaseRepo.FullName "#" .Issue.Index}}{{end}}
+					{{if .HasMerged}}
+						<a class="gl-pill is-info" href="{{.Issue.Link}}" data-tooltip-content="{{ctx.Locale.Tr "repo.pulls.merged"}}">{{svg "octicon-git-merge" 14}}{{$ref}}</a>
+					{{else if .Issue.IsClosed}}
+						<a class="gl-pill is-danger" href="{{.Issue.Link}}" data-tooltip-content="{{ctx.Locale.Tr "repo.issues.closed_title"}}">{{svg "octicon-git-pull-request-closed" 14}}{{$ref}}</a>
+					{{else if .IsWorkInProgress ctx}}
+						<a class="gl-pill" href="{{.Issue.Link}}" data-tooltip-content="{{ctx.Locale.Tr "repo.issues.draft_title"}}">{{svg "octicon-git-pull-request-draft" 14}}{{$ref}}</a>
+					{{else}}
+						<a class="gl-pill is-success" href="{{.Issue.Link}}" data-tooltip-content="{{ctx.Locale.Tr "repo.issues.open_title"}}">{{svg "octicon-git-pull-request" 14}}{{$ref}}</a>
+					{{end}}
+				{{end}}
+			{{else}}
+				{{if $b.IsIncluded}}
+					<span class="gl-pill is-warning" data-tooltip-content="{{ctx.Locale.Tr "repo.branch.included_desc"}}">{{ctx.Locale.Tr "repo.branch.included"}}</span>
+				{{end}}
+			{{end}}
+		{{end}}
+	</div>
+
+	<div class="gl-branch-actions">
+		{{if and (not $deleted) (not $r.DisableDownloadSourceArchives)}}
+			<details class="dropdown dir-rtl gl-dropdown">
+				<summary class="ui small button gl-split-summary" data-tooltip-content="{{ctx.Locale.Tr "repo.branch.download" $name}}" aria-label="{{ctx.Locale.Tr "repo.branch.download" $name}}">{{svg "octicon-download"}}{{svg "octicon-chevron-down" 14 "gl-caret"}}</summary>
+				<div class="content">
+					<ul>
+						<li class="gl-dd-heading">{{if $de}}Quellcode herunterladen{{else}}Download source code{{end}}</li>
+						<li><a class="archive-link" href="{{$r.RepoLink}}/archive/{{PathEscapeSegments $name}}.zip" rel="nofollow">zip</a></li>
+						<li><a class="archive-link" href="{{$r.RepoLink}}/archive/{{PathEscapeSegments $name}}.tar.gz" rel="nofollow">tar.gz</a></li>
+					</ul>
+				</div>
+			</details>
+		{{end}}
+		<details class="dropdown dir-rtl gl-dropdown">
+			<summary class="ui small icon button gl-kebab gl-tertiary" data-tooltip-content="{{ctx.Locale.Tr "repo.more_operations"}}" aria-label="{{ctx.Locale.Tr "repo.more_operations"}}">{{svg "octicon-kebab-horizontal" 14}}</summary>
+			<div class="content">
+				<ul>
+					{{if not $deleted}}
+						{{if and (not $isDefault) $compareLink}}
+							{{if and $r.AllowsPulls ($r.Permission.CanRead $r.UnitTypePullRequests) (gt $b.CommitsAhead 0) (not $b.LatestPullRequest)}}
+								<li><a href="{{$compareLink}}">{{svg "octicon-git-pull-request"}} {{if $de}}Pull-Request erstellen{{else}}New pull request{{end}}</a></li>
+							{{end}}
+							<li><a href="{{$compareLink}}">{{svg "octicon-git-compare"}} {{if $de}}Vergleichen{{else}}Compare{{end}}</a></li>
+						{{end}}
+						<li><a href="{{$r.RepoLink}}/commits/branch/{{PathEscapeSegments $name}}">{{svg "octicon-history"}} {{if $de}}Commits anzeigen{{else}}View commits{{end}}</a></li>
+						{{if $canWrite}}
+							<li><button type="button" class="show-create-branch-modal" data-branch-from="{{$name}}">{{svg "octicon-git-branch"}} {{if $de}}Neuer Branch von hier{{else}}New branch from here{{end}}</button></li>
+							<li><button type="button" class="show-rename-branch-modal" data-is-default-branch="{{$isDefault}}" data-old-branch-name="{{$name}}">{{svg "octicon-pencil"}} {{if $de}}Umbenennen{{else}}Rename{{end}}</button></li>
+						{{end}}
+						{{if $r.EnableFeed}}
+							<li><a href="{{$r.FeedURL}}/rss/branch/{{PathEscapeSegments $name}}">{{svg "octicon-rss"}} {{ctx.Locale.Tr "rss_feed"}}</a></li>
+						{{end}}
+					{{end}}
+					{{if and $r.IsWriter (not $r.IsMirror) (not $r.Repository.IsArchived) (not $b.IsProtected) (not $isDefault)}}
+						{{if $deleted}}
+							<li><button type="button" class="link-action restore-branch-button" data-url="{{$r.Link}}/restore?branch_id={{$b.DBBranch.ID}}&name={{$name}}&page={{$r.Page.Paginater.Current}}">{{svg "octicon-reply"}} {{ctx.Locale.Tr "repo.branch.restore" $name}}</button></li>
+						{{else}}
+							<li><button type="button" class="gl-dd-danger delete-button delete-branch-button" data-url="{{$r.Link}}/delete?name={{$name}}&page={{$r.Page.Paginater.Current}}" data-name="{{$name}}" data-modal-id="delete-branch">{{svg "octicon-trash"}} {{if $de}}Branch löschen{{else}}Delete branch{{end}}</button></li>
+						{{end}}
+					{{end}}
+				</ul>
+			</div>
+		</details>
+	</div>
+</li>

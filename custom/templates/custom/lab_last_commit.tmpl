@@ -1,0 +1,41 @@
+{{/* Forge Lab: GitLab-like last-commit card above the file list. Context: repo page root. */}}
+{{if .LatestCommit}}
+{{$de := StringUtils.HasPrefix ctx.Locale.Lang "de"}}
+{{$commitLink := printf "%s/commit/%s" .RepoLink (PathEscape .LatestCommit.ID.String)}}
+<div class="gl-last-commit">
+	<div class="gl-lc-avatar">
+		{{if .LatestCommitUser}}
+			{{ctx.AvatarUtils.Avatar .LatestCommitUser 32}}
+		{{else if .LatestCommit.Author}}
+			{{ctx.AvatarUtils.AvatarByEmail .LatestCommit.Author.Email .LatestCommit.Author.Name 32}}
+		{{end}}
+	</div>
+	<div class="gl-lc-text">
+		<div class="gl-lc-title">
+			<span class="message-wrapper" title="{{.LatestCommit.Summary}}">{{RenderCommitMessageLinkSubject $.Context .LatestCommit.Message $commitLink ($.Repository.ComposeMetas ctx)}}</span>
+			{{if IsMultilineCommitMessage .LatestCommit.Message}}
+				<button class="ui button js-toggle-commit-body ellipsis-button" aria-expanded="false">...</button>
+				<pre class="commit-body tw-hidden">{{RenderCommitBody $.Context .LatestCommit.Message ($.Repository.ComposeMetas ctx)}}</pre>
+			{{end}}
+		</div>
+		<div class="gl-lc-meta">
+			{{if .LatestCommitUser}}
+				<a class="author-wrapper" href="{{.LatestCommitUser.HomeLink}}">{{if and .LatestCommitUser.FullName DefaultShowFullName}}{{.LatestCommitUser.FullName}}{{else if .LatestCommit.Author}}{{.LatestCommit.Author.Name}}{{else}}{{.LatestCommitUser.Name}}{{end}}</a>
+			{{else if .LatestCommit.Author}}
+				<span class="author-wrapper">{{.LatestCommit.Author.Name}}</span>
+			{{end}}
+			{{if $de}}hat{{else}}authored{{end}}
+			{{if .LatestCommit.Committer}}{{DateUtils.TimeSince .LatestCommit.Committer.When}}{{end}}
+			{{if $de}}erstellt{{end}}
+		</div>
+	</div>
+	<div class="gl-lc-actions">
+		{{template "repo/commit_statuses" dict "Status" .LatestCommitStatus "Statuses" .LatestCommitStatuses}}
+		<span class="gl-btn-group">
+			<a class="ui small button gl-sha" href="{{$commitLink}}">{{ShortSha .LatestCommit.ID.String}}</a>
+			<button type="button" class="ui small icon button" data-clipboard-text="{{.LatestCommit.ID.String}}" data-tooltip-content="{{ctx.Locale.Tr "copy_hash"}}" aria-label="{{ctx.Locale.Tr "copy_hash"}}">{{svg "octicon-copy" 14}}</button>
+		</span>
+		<a class="ui small button" href="{{.RepoLink}}/commits/{{.BranchNameSubURL}}{{if .TreePath}}/{{.TreePath | PathEscapeSegments}}{{end}}">{{if $de}}Verlauf{{else}}History{{end}}</a>
+	</div>
+</div>
+{{end}}

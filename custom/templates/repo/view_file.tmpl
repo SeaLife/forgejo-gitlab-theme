@@ -1,0 +1,172 @@
+{{/* Forge Lab: like Forgejo 17 repo/view_file.tmpl, with a GitLab-like file header
+	([Code|Preview] [Blame] [copy|raw|download] [Edit] [⋮]) and the last-commit card. */}}
+<div {{if .ReadmeInList}}id="readme" {{end}}class="{{TabSizeClass .Editorconfig .FileName}} non-diff-file-content">
+	{{- if .FileError}}
+		<div class="ui error message">
+			<div class="text left tw-whitespace-pre-wrap">{{.FileError}}</div>
+			{{if .FileErrorDetails}}
+			<ul>
+				{{range .FileErrorDetails}}
+				<li>{{.}}</li>
+				{{end}}
+			</ul>
+			{{end}}
+		</div>
+	{{end}}
+	{{- if .FileWarning}}
+		<div class="ui warning message">
+			<div class="text left tw-whitespace-pre-wrap">{{.FileWarning}}</div>
+		</div>
+	{{end}}
+
+	{{$de := StringUtils.HasPrefix ctx.Locale.Lang "de"}}
+	{{if not .ReadmeInList}}
+		{{template "custom/lab_last_commit" .}}
+	{{end}}
+
+	<h4 class="file-header ui top attached header gl-file-header">
+		<div class="file-header-left">
+			{{if .ReadmeInList}}
+				{{svg "octicon-book"}}
+				<strong><a class="default-link muted" href="#readme">{{.FileName}}</a></strong>
+			{{else}}
+				{{svg "octicon-file"}}
+				<strong class="gl-file-name">{{.FileName}}</strong>
+				{{if .FileSize}}<span class="gl-file-size">{{ctx.Locale.TrSize .FileSize}}{{if .IsLFSFile}} ({{ctx.Locale.Tr "repo.stored_lfs"}}){{end}}</span>{{end}}
+				{{if .LFSLock}}<span class="gl-file-size" data-tooltip-content="{{.LFSLockHint}}">{{svg "octicon-lock" 14}} <a href="{{.LFSLockOwnerHomeLink}}">{{.LFSLockOwner}}</a></span>{{end}}
+				{{if .FileIsSymlink}}<span class="ui small label">{{ctx.Locale.Tr "repo.symbolic_link"}}</span>{{end}}
+				{{if .IsGenerated}}<span class="ui small label">{{ctx.Locale.Tr "repo.generated"}}</span>{{end}}
+				{{if .IsVendored}}<span class="ui small label">{{ctx.Locale.Tr "repo.vendored"}}</span>{{end}}
+			{{end}}
+		</div>
+		<div class="file-header-right file-actions">
+			{{if .HasSourceRenderedToggle}}
+				<span class="gl-btn-group">
+					<a href="?display=source" class="ui small button{{if .IsDisplayingSource}} active{{end}}">Code</a>
+					<a href="{{$.Link}}" class="ui small button{{if .IsDisplayingRendered}} active{{end}}">{{if $de}}Vorschau{{else}}Preview{{end}}</a>
+				</span>
+			{{end}}
+			{{if not .ReadmeInList}}
+				{{if .SymlinkURL}}
+					<a class="ui small button" href="{{$.SymlinkURL}}" data-kind="follow-symlink">{{ctx.Locale.Tr "repo.file_follow"}}</a>
+				{{end}}
+				{{if .IsRepresentableAsText}}
+					<a class="ui small button" href="{{.RepoLink}}/blame/{{.BranchNameSubURL}}/{{PathEscapeSegments .TreePath}}">{{ctx.Locale.Tr "repo.blame"}}</a>
+				{{end}}
+				{{if .EscapeStatus.Escaped}}
+					<button class="ui small button unescape-button tw-hidden">{{ctx.Locale.Tr "repo.unescape_control_characters"}}</button>
+					<button class="ui small button escape-button">{{ctx.Locale.Tr "repo.escape_control_characters"}}</button>
+				{{end}}
+				<span class="gl-btn-group">
+					<a href="#" id="copy-content" class="ui small icon button{{if not .CanCopyContent}} disabled{{end}}"{{if or .IsImageFile (and .HasSourceRenderedToggle (not .IsDisplayingSource))}} data-link="{{$.RawFileLink}}"{{end}} data-tooltip-content="{{if .CanCopyContent}}{{ctx.Locale.Tr "copy_content"}}{{else}}{{ctx.Locale.Tr "copy_type_unsupported"}}{{end}}" aria-label="{{ctx.Locale.Tr "copy_content"}}">{{svg "octicon-copy" 14}}</a>
+					<a class="ui small icon button" href="{{$.RawFileLink}}" data-tooltip-content="{{if $de}}Raw öffnen{{else}}Open raw{{end}}" aria-label="{{ctx.Locale.Tr "repo.file_raw"}}">{{svg "octicon-file-code" 14}}</a>
+					<a download class="ui small icon button" href="{{$.RawFileLink}}" data-tooltip-content="{{ctx.Locale.Tr "repo.download_file"}}" aria-label="{{ctx.Locale.Tr "repo.download_file"}}">{{svg "octicon-download" 14}}</a>
+				</span>
+				{{if .Repository.CanEnableEditor}}
+					{{if .CanEditFile}}
+						<a class="ui small button" href="{{.RepoLink}}/_edit/{{PathEscapeSegments .BranchName}}/{{PathEscapeSegments .TreePath}}" data-tooltip-content="{{.EditFileTooltip}}">{{svg "octicon-pencil" 14}} {{if $de}}Bearbeiten{{else}}Edit{{end}}</a>
+					{{end}}
+				{{end}}
+				<details class="dropdown dir-rtl gl-dropdown">
+					<summary class="ui small icon button gl-kebab" data-tooltip-content="{{ctx.Locale.Tr "repo.more_operations"}}" aria-label="{{ctx.Locale.Tr "repo.more_operations"}}">{{svg "octicon-kebab-horizontal" 14}}</summary>
+					<div class="content">
+						<ul>
+							<li><a href="{{.RepoLink}}/commits/{{.BranchNameSubURL}}/{{PathEscapeSegments .TreePath}}">{{svg "octicon-history"}} {{ctx.Locale.Tr "repo.file_history"}}</a></li>
+							{{if not .IsViewCommit}}
+								<li><a href="{{.RepoLink}}/src/commit/{{PathEscape .CommitID}}/{{PathEscapeSegments .TreePath}}">{{svg "octicon-link"}} {{ctx.Locale.Tr "repo.file_permalink"}}</a></li>
+							{{end}}
+							{{if and .EnableFeed .IsViewBranch}}
+								<li><a href="{{$.FeedURL}}/rss/{{$.BranchNameSubURL}}/{{PathEscapeSegments .TreePath}}">{{svg "octicon-rss"}} {{ctx.Locale.Tr "rss_feed"}}</a></li>
+							{{end}}
+							{{if and .Repository.CanEnableEditor .CanDeleteFile}}
+								<li><a class="gl-dd-danger" href="{{.RepoLink}}/_delete/{{PathEscapeSegments .BranchName}}/{{PathEscapeSegments .TreePath}}">{{svg "octicon-trash"}} {{ctx.Locale.Tr "repo.editor.delete_this_file"}}</a></li>
+							{{end}}
+						</ul>
+					</div>
+				</details>
+			{{else if .EscapeStatus.Escaped}}
+				<button class="ui small button unescape-button tw-hidden">{{ctx.Locale.Tr "repo.unescape_control_characters"}}</button>
+				<button class="ui small button escape-button">{{ctx.Locale.Tr "repo.escape_control_characters"}}</button>
+			{{end}}
+			{{if and .ReadmeInList .CanEditReadmeFile}}
+				<a class="ui small icon button" data-tooltip-content="{{ctx.Locale.Tr "repo.editor.edit_this_file"}}" aria-label="{{ctx.Locale.Tr "repo.editor.edit_this_file"}}" href="{{.RepoLink}}/_edit/{{PathEscapeSegments .BranchName}}/{{PathEscapeSegments .TreePath}}/{{PathEscapeSegments .FileName}}">{{svg "octicon-pencil" 14}}</a>
+			{{end}}
+		</div>
+	</h4>
+	<div class="ui bottom attached table unstackable segment">
+		{{if not (or .IsMarkup .IsRenderedHTML)}}
+			{{template "repo/unicode_escape_prompt" dict "EscapeStatus" .EscapeStatus "root" $}}
+		{{end}}
+		<div class="file-view{{if .IsMarkup}} markup {{.MarkupType}}{{else if .IsPlainText}} plain-text{{else if .IsTextSource}} code-view{{end}}">
+			{{if .IsMarkup}}
+				{{if .FileContent}}{{.FileContent}}{{end}}
+			{{else if .IsPlainText}}
+				<pre>{{if .FileContent}}{{.FileContent}}{{end}}</pre>
+			{{else if not .IsTextSource}}
+				<div class="view-raw">
+					{{if .IsImageFile}}
+						<img src="{{$.RawFileLink}}">
+					{{else if .IsVideoFile}}
+						<video controls src="{{$.RawFileLink}}">
+							<strong>{{ctx.Locale.Tr "repo.video_not_supported_in_browser"}}</strong>
+						</video>
+					{{else if .IsAudioFile}}
+						<audio controls src="{{$.RawFileLink}}">
+							<strong>{{ctx.Locale.Tr "repo.audio_not_supported_in_browser"}}</strong>
+						</audio>
+					{{else if .IsPDFFile}}
+						<lazy-webc tag="pdf-object" src="{{$.RawFileLink}}">
+							<a href="{{$.RawFileLink}}" class="ui basic button">{{ctx.Locale.Tr "repo.diff.view_file"}}</a>
+						</lazy-webc>
+					{{else if .Is3DModelFile}}
+						{{if .IsGLBFile}}
+							<lazy-webc tag="model-viewer" src="{{$.RawFileLink}}" ar shadow-intensity="2" camera-controls touch-action="pan-y"></lazy-webc>
+						{{else}}
+							<a href="{{$.RawFileLink}}" rel="nofollow">{{ctx.Locale.Tr "repo.file_view_raw"}}</a>
+						{{end}}
+					{{else}}
+						<a href="{{$.RawFileLink}}" rel="nofollow">{{ctx.Locale.Tr "repo.file_view_raw"}}</a>
+					{{end}}
+				</div>
+			{{else if .FileSize}}
+				{{if .IsFileTooLarge}}
+				<table>
+					<tbody>
+						<tr>
+							<td><strong>{{ctx.Locale.Tr "repo.file_too_large"}}</strong></td>
+						</tr>
+					</tbody>
+				</table>
+				{{else}}
+				{{if .IsCitationFile}}
+				<lazy-webc tag="citation-information">
+				{{end}}
+				<table>
+					<tbody>
+						{{range $idx, $code := .FileContent}}
+						{{$line := Eval $idx "+" 1}}
+						<tr>
+							<td class="lines-num"><span id="L{{$line}}" data-line-number="{{$line}}"></span></td>
+							{{if $.EscapeStatus.Escaped}}
+								<td class="lines-escape">{{if (index $.LineEscapeStatus $idx).Escaped}}<button class="toggle-escape-button btn interact-bg" title="{{if (index $.LineEscapeStatus $idx).HasInvisible}}{{ctx.Locale.Tr "repo.invisible_runes_line"}} {{end}}{{if (index $.LineEscapeStatus $idx).HasAmbiguous}}{{ctx.Locale.Tr "repo.ambiguous_runes_line"}}{{end}}"></button>{{end}}</td>
+							{{end}}
+							<td rel="L{{$line}}" class="lines-code chroma"><code class="code-inner">{{$code}}</code></td>
+						</tr>
+						{{end}}
+					</tbody>
+				</table>
+				{{if .IsCitationFile}}
+				</lazy-webc>
+				{{end}}
+				<div class="code-line-menu tippy-target">
+					{{if $.Permission.CanRead $.UnitTypeIssues}}
+						<a class="item ref-in-new-issue" role="menuitem" data-url-issue-new="{{.RepoLink}}/issues/new" data-url-param-body-link="{{.Repository.Link}}/src/commit/{{PathEscape .CommitID}}/{{PathEscapeSegments .TreePath}}{{if $.HasSourceRenderedToggle}}?display=source{{end}}" rel="nofollow noindex">{{ctx.Locale.Tr "repo.issues.context.reference_issue"}}</a>
+					{{end}}
+					<a class="item view_git_blame" role="menuitem" href="{{.Repository.Link}}/blame/commit/{{PathEscape .CommitID}}/{{PathEscapeSegments .TreePath}}">{{ctx.Locale.Tr "repo.view_git_blame"}}</a>
+					<a class="item copy-line-permalink" role="menuitem" data-url="{{.Repository.Link}}/src/commit/{{PathEscape .CommitID}}/{{PathEscapeSegments .TreePath}}{{if $.HasSourceRenderedToggle}}?display=source{{end}}">{{ctx.Locale.Tr "repo.file_copy_permalink"}}</a>
+				</div>
+				{{end}}
+			{{end}}
+		</div>
+	</div>
+</div>
