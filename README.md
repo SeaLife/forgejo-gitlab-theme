@@ -1,6 +1,6 @@
 # Forge Lab – Forgejo im GitLab-Stil
 
-Forgejo 17 + PostgreSQL 17 per Docker Compose, umgebaut auf ein Layout, wie man es von GitLab kennt:
+Theme für Forgejo 17 mit einem Layout, wie man es von GitLab kennt:
 globale Kopfzeile (Logo, Suche, Erstellen, Zähler, Avatar), Seitenleiste mit Kontext-Navigation auf dem Rahmen,
 Inhalt als abgerundetes Panel mit Breadcrumbs, neutrale Grautöne, neutrale Primär-Buttons (hell auf dunkel, dunkel auf hell).
 Eigenes Branding (Name, Logo) – keine GitLab-Marken, Logos oder Icons.
@@ -8,21 +8,35 @@ Eigenes Branding (Name, Logo) – keine GitLab-Marken, Logos oder Icons.
 > Forge Lab ist ein unabhängiges Projekt und nicht mit GitLab Inc. verbunden, von ihr unterstützt oder geprüft.
 > GitLab ist eine Marke von GitLab Inc. und wird hier nur beschreibend genannt.
 
-## Start
+## Installation
 
-```bash
-cp .env.example .env        # Passwort setzen
-docker compose up -d
-scripts/create-admin.sh <user> <email>   # Admin anlegen, gibt Initialpasswort aus
-```
+Voraussetzung: Forgejo 17 (die Template-Overrides basieren auf 17.0).
 
-- Web: http://localhost:3400
-- SSH: `ssh://git@localhost:2223/<user>/<repo>.git`
+1. `custom/public` und `custom/templates` in das Custom-Verzeichnis der Instanz kopieren
+   (`$GITEA_CUSTOM`, im offiziellen Docker-Image `/data/gitea`):
 
-Läuft parallel zu Vice Forge (Port 3300/2222), eigenes Compose-Projekt `forgejo-lab` mit eigenen Volumes.
+   ```bash
+   cp -r custom/public custom/templates /data/gitea/
+   ```
 
-Demo-Daten: `FORGEJO_USER=<admin> FORGEJO_PASS=<pw> scripts/seed-demo.sh` (Org `acme`, Repos, Labels, Issues, PR, Release).
-Layout-Test mit viel Inhalt: `scripts/seed-bulk.sh` (gleiche Variablen) legt `acme/monorepo` mit ~160 Commits, Feature-Branches/Merges, Tags und 60 Issues an.
+2. In der `app.ini` die Themes freigeben:
+
+   ```ini
+   [ui]
+   THEMES = lab-auto,lab-light,lab-dark
+   DEFAULT_THEME = lab-auto
+   ```
+
+   Nur die `lab-*`-Themes freigeben: Die Templates setzen das Sidebar-Layout immer voraus.
+
+3. Forgejo neu starten.
+
+Optional: `[server] STATIC_CACHE_TIME = 1m`, damit CSS/JS-Änderungen ohne harten Reload ankommen.
+
+## Testumgebung
+
+Unter [`dev/`](dev/) liegt ein Docker-Compose-Stack (Forgejo 17 + PostgreSQL 17) nur zum Entwickeln und Testen des
+Themes. Er bindet `custom/` direkt ein, siehe [`dev/README.md`](dev/README.md).
 
 ## Aufbau
 
@@ -75,9 +89,7 @@ Layout-Test mit viel Inhalt: `scripts/seed-bulk.sh` (gleiche Variablen) legt `ac
 - Abschnittsnamen DE/EN je nach UI-Sprache, alles andere kommt aus Forgejos Übersetzungen.
 - Unter 1024 px wird die Leiste zum Overlay (Button links in der Topbar, `Esc` schließt).
 
-Nur die `lab-*`-Themes sind freigegeben: Die Templates setzen das Sidebar-Layout immer voraus.
-
-> Template-Änderungen brauchen `docker compose restart forgejo`, CSS/JS nur einen Browser-Reload.
+> Template-Änderungen brauchen einen Neustart von Forgejo, CSS/JS nur einen Browser-Reload.
 > Overrides basieren auf Forgejo 17.0 (`base/head_navbar.tmpl`, `repo/header.tmpl`, `org/menu.tmpl`) –
 > bei Major-Updates gegen `forgejo embedded extract` abgleichen, v. a. Rechte-Checks der Repo-Tabs und die Stopwatch-/Notification-Markup.
 
